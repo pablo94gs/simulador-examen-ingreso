@@ -21,7 +21,7 @@
     return new Promise((ok, mal) => {
       const s = document.createElement("script");
       espera.set(nombre, ok);
-      s.src = `aula/${nombre}.js`;
+      s.src = `aula/${nombre}.js?v=${window.AULA_V || ""}`;
       s.onerror = () => { espera.delete(nombre); s.remove(); mal(new TypeError("no se pudo descargar " + nombre)); };
       s.onload = () => s.remove();
       document.head.append(s);
@@ -54,6 +54,29 @@
     return "";
   }
 
+  // ---------- ejercicios escritos (texto + KaTeX), cifrados por capítulo ----------
+  const TXT = new Map(), pedidos = new Map();
+  function textos(n) {
+    const c = cap(n);
+    if (!c || !c.txt) return Promise.resolve();
+    if (!pedidos.has(n)) pedidos.set(n, descifrar("txt_c" + n, llave)
+      .then(b => { for (const o of JSON.parse(new TextDecoder().decode(b))) TXT.set(o.id, o); })
+      .catch(() => pedidos.delete(n)));
+    return pedidos.get(n);
+  }
+  const formulas = el => window.renderMathInElement?.(el, { throwOnError: false,
+    delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }] });
+  /** Enunciado escrito si ya existe; si no, el recorte del libro. */
+  function enunciado(it, alt) {
+    const t = TXT.get(it.id);
+    if (!t) return img(it.id, it.h, alt);
+    return `<div class="texto">${t.enun}${t.figura ? `<div class="figura">${t.figura}</div>` : ""}</div>`
+      + (t.usar_imagen ? `<p class="origen" style="margin:8px 0 4px">Figura del libro:</p>${img(it.id, it.h, alt)}` : "")
+      + (t.ops && t.ops.length ? `<ol class="ops-txt">${t.ops.map(o => `<li>${o}</li>`).join("")}</ol>` : "");
+  }
+  const cuerpoSol = t => `<div class="texto">${t.sol}<p class="resp-final"><b>Respuesta:</b> ${t.resp}</p>${t.nota ? `<p class="origen">Nota: ${t.nota}</p>` : ""}</div>`;
+  const verSol = (it, rotulo) => { const t = TXT.get(it.id); return t ? `<details class="sol"><summary>${rotulo || "Ver la solución"}</summary>${cuerpoSol(t)}</details>` : ""; };
+
   // ---------- imágenes cifradas ----------
   const img = (id, h, alt) => `<div class="lienzo"><img class="cif" data-a="${id}" width="${ANCHO}" height="${h}" alt="${esc(alt)}"></div>`;
   async function cargar(el) {
@@ -73,7 +96,7 @@
   function pintar(html, titulo) {
     cuerpo.innerHTML = html; $("aula-tit").textContent = titulo || "Aula virtual";
     $("aula-reloj").hidden = $("aula-entregar").hidden = !(lec && !lec.fin);
-    activar(); window.scrollTo(0, 0);
+    formulas(cuerpo); activar(); window.scrollTo(0, 0);
   }
 
   // ---------- datos ----------
@@ -107,15 +130,20 @@
   function tarjeta(it, tipo, h) {
     const nombre = tipo === "e" ? `Ejemplo ${it.id.match(/^c(\d+)/)[1]}.${it.n}` : `Ejercicio ${it.n}`;
     let pie = "";
-    if (tipo === "e") pie = it.hs ? `<details class="sol"><summary>Ver la solución del libro</summary>${img(it.id + "s", it.hs, "Solución del " + nombre)}</details>` : "";
+    const t = TXT.get(it.id);
+    if (t) {
+      pie = (tipo === "p" && it.r ? `<div class="opciones chicas" data-r="${it.r}">${[...LETRAS.slice(0, it.o || 5)].map(l => `<button class="opcion" data-l="${l}">${l.toLowerCase()})</button>`).join("")}</div><p class="veredicto" hidden></p>` : "")
+        + verSol(it, tipo === "e" ? "Ver la solución" : "Ver la solución paso a paso");
+    } else if (tipo === "e") pie = it.hs ? `<details class="sol"><summary>Ver la solución del libro</summary>${img(it.id + "s", it.hs, "Solución del " + nombre)}</details>` : "";
     else if (it.r) pie = `<div class="opciones chicas" data-r="${it.r}">${[...LETRAS.slice(0, it.o || 5)].map(l => `<button class="opcion" data-l="${l}">${l.toLowerCase()})</button>`).join("")}</div><p class="veredicto" hidden></p>`;
     else if (it.hr) pie = `<details class="sol"><summary>Ver la respuesta del libro</summary><p class="origen">La respuesta de este ejercicio empieza en el número resaltado.</p>${img(it.id + "r", it.hr, "Respuesta del " + nombre)}</details>`;
     else pie = `<p class="origen">El libro no trae la respuesta de este ejercicio.</p>`;
     return `<article class="revision"><header><span class="num">${nombre}</span>${it.t ? `<span class="tema">${esc(it.t)}</span>` : ""}
       <label class="hecho"><input type="checkbox" data-hecho="${it.id}"${h.has(it.id) ? " checked" : ""}> Hecho</label></header>
-      <div class="cuerpo">${img(it.id, it.h, nombre)}${pie}</div></article>`;
+      <div class="cuerpo">${enunciado(it, nombre)}${pie}</div></article>`;
   }
-  function tema(n, k, pest) {
+  async function tema(n, k, pest) {
+    await textos(n);
     const c = cap(n), t = c.secciones.find(s => s[0] === k)[1], h = hechos();
     const ej = c.ejemplos.filter(x => x.s === k), pr = c.propuestos.filter(x => x.s === k);
     pest = pest || (ej.length ? "e" : "p");
@@ -189,10 +217,11 @@
     const N = lec.ps.length, hechas = Object.keys(lec.resp).length;
     for (const el of cuerpo.querySelectorAll(".lec-avance")) el.innerHTML = `<b>${hechas}</b> de ${N} respondidas`;
   }
-  function hoja() {
+  async function hoja() {
+    await Promise.all([...new Set(lec.ps.map(p => p.cap))].map(textos));
     const N = lec.ps.length;
     pintar(`<p class="origen lec-avance" style="margin:0 0 14px;font-size:.95rem"></p>` + lec.ps.map((p, k) => `<article class="revision" id="lp-${k}"><header><span class="num">Pregunta ${k + 1} de ${N}</span><span class="tema">${esc(temaDe(p))}</span></header>
-        <div class="cuerpo">${img(p.id, p.h, "Enunciado de la pregunta " + (k + 1))}<p class="desliza">↔ Desliza la pregunta hacia los lados para verla completa.</p>
+        <div class="cuerpo">${enunciado(p, "Enunciado de la pregunta " + (k + 1))}${TXT.has(p.id) ? "" : `<p class="desliza">↔ Desliza la pregunta hacia los lados para verla completa.</p>`}
         <div class="opciones" role="radiogroup" aria-label="Tu respuesta a la pregunta ${k + 1}">${letras(p, k)}</div></div></article>`).join("")
       + `<div class="acciones" style="justify-content:space-between;align-items:center"><span class="lec-avance"></span><button class="btn ambar" data-acc="entregar" style="font-size:1.05rem;padding:13px 24px">Entregar la lección</button></div>`, "Lección");
     avance();
@@ -217,8 +246,9 @@
       const e = es[k], tuya = lec.resp[k];
       return `<article class="revision ${e}" id="lrev-${k}"><header><span class="num">${k + 1}</span><span class="sello">${{ ok: "✓ Correcta", mal: "✗ Incorrecta", nada: "— En blanco" }[e]}</span>
           <span>${e === "mal" ? `Marcaste <b>${tuya.toLowerCase()})</b> · ` : ""}Respuesta correcta: <b>${p.r.toLowerCase()})</b></span><span class="tema" style="margin-left:auto">${esc(nombreDe(p))} · ${esc(temaDe(p))}</span></header>
-        <div class="cuerpo">${img(p.id, p.h, "Enunciado de la pregunta " + (k + 1))}
-          <div class="letras">${[...LETRAS.slice(0, p.o || 5)].map(l => `<span class="${l === p.r ? "correcta" : l === tuya ? "tuya-mal" : ""}">${l.toLowerCase()})</span>`).join("")}</div></div></article>`; }).join("");
+        <div class="cuerpo">${enunciado(p, "Enunciado de la pregunta " + (k + 1))}
+          <div class="letras">${[...LETRAS.slice(0, p.o || 5)].map(l => `<span class="${l === p.r ? "correcta" : l === tuya ? "tuya-mal" : ""}">${l.toLowerCase()})</span>`).join("")}</div>
+          ${TXT.has(p.id) ? `<div class="sol-lec"><h4>Solución</h4>${cuerpoSol(TXT.get(p.id))}</div>` : ""}</div></article>`; }).join("");
     pintar(`<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${Math.round(ok / N * 100)}</span><small>/100</small></div>
         <div><h2>Lección terminada</h2><p>${ok} de ${N} respuestas correctas${lec.porTiempo ? " · se entregó al terminarse el tiempo" : ""}</p>
         <p>${mal} incorrecta${mal === 1 ? "" : "s"} · ${N - ok - mal} en blanco · tiempo usado ${mmss((lec.fin - lec.inicio) / 1000)}</p></div></section>

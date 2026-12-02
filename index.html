@@ -115,6 +115,16 @@
   .clave a.mal { background: var(--rojo-f); border-color: #EDB8B2; }
   .clave a.nada { background: #EEF0F4; border-color: var(--linea); }
   .clave a b { display: block; }
+  /* ---------- aula: ejercicios escritos (KaTeX) ---------- */
+  .texto { font-size: 1.06rem; line-height: 1.65; padding: 4px 2px; }
+  .texto p { margin: .45em 0; } .texto ol, .texto ul { margin: .45em 0 .45em 1.5em; padding: 0; } .texto li { margin: .25em 0; }
+  .ops-txt { list-style: none; counter-reset: op; margin: 10px 0 12px .4em; padding: 0; font-size: 1.04rem; } .ops-txt li { margin: 5px 0; counter-increment: op; }
+  .ops-txt li::before { content: counter(op, lower-alpha) ") "; font-weight: 700; color: var(--suave); }
+  table.tv { border-collapse: collapse; margin: 10px 0; } table.tv th, table.tv td { border: 1px solid var(--linea); padding: 4px 12px; text-align: center; }
+  .figura { margin: 10px 0; } .figura svg { max-width: 100%; height: auto; }
+  .sol-lec { border-top: 1px dashed var(--linea); margin-top: 14px; padding-top: 10px; } .sol-lec h4 { margin: 0 0 6px; }
+  .resp-final { margin-top: 10px !important; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
   .revision { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); margin-bottom: 14px; overflow: hidden; scroll-margin-top: 12px; }
   .revision > header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--linea); }
   .revision.ok > header { background: var(--verde-f); } .revision.mal > header { background: var(--rojo-f); } .revision.nada > header { background: #EEF0F4; }
@@ -213,6 +223,7 @@
   }
   @media print { .barra, .acciones, .lado { display: none; } }
 </style>
+<link rel="stylesheet" href="katex/katex.min.css">
 </head>
 <body>
 
@@ -384,8 +395,8 @@
   </form>
 </dialog>
 
-<script src="banco.js"></script>
-<script src="videos.js"></script>
+<script src="banco.js?v=20261202"></script>
+<script src="videos.js?v=20261202"></script>
 <script>
 (() => {
   "use strict";
@@ -642,6 +653,9 @@
   if (previo && previo.fin) { ex = previo; resultado(); } else inicio();
 })();
 </script>
-<script src="aula.js"></script>
+<script src="katex/katex.min.js"></script>
+<script src="katex/auto-render.min.js"></script>
+<script>window.AULA_V = "20261202a";</script>
+<script src="aula.js?v=20261202"></script>
 </body>
 </html>
