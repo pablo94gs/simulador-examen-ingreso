@@ -129,6 +129,18 @@
   details.sol summary { cursor: pointer; font-weight: 700; color: var(--azul2); padding: 6px 0; }
   details.sol .lienzo { margin-top: 10px; }
   .origen { color: var(--suave); font-size: .82rem; margin-top: 10px; }
+  .alcance { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 0 0 16px; }
+  .alcance label { display: flex; gap: 12px; align-items: flex-start; background: var(--papel); border: 2px solid var(--linea); border-radius: var(--radio); padding: 16px 18px; cursor: pointer; }
+  .alcance label:has(input:checked) { border-color: var(--azul); }
+  .alcance input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--azul); }
+  .alcance small { display: block; color: var(--suave); font-weight: 400; margin-top: 2px; }
+  .temas-sel { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 0 0 10px; }
+  .temas-sel label { display: flex; gap: 10px; align-items: center; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .temas-sel label:has(input:checked) { border-color: var(--azul); background: #eef3fd; }
+  .temas-sel input { width: 17px; height: 17px; accent-color: var(--azul); }
+  .temas-sel span.n { margin-left: auto; color: var(--suave); font-size: .85rem; }
+  .aviso-temas { color: var(--suave); font-size: .95rem; margin: 4px 0 0; }
+  .aviso-temas.mal { color: #c0392b; font-weight: 600; }
   .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0; }
 
   /* ---------- diálogo ---------- */
@@ -269,6 +281,16 @@
       <li><b>Puedes salir cuando quieras.</b> Si vuelves a la página principal durante el examen, ese simulacro se pierde.</li>
       <li><b>Prepárate como en el examen real.</b> Ten a la mano lápiz y papel, y busca un lugar sin interrupciones.</li>
     </ol>
+    <h3 style="margin:30px 0 12px">¿Qué temas entran en el examen?</h3>
+    <div class="alcance">
+      <label><input type="radio" name="alcance" value="todo" checked><span><b>Examen completo</b><small>Todos los temas, como en el examen real.</small></span></label>
+      <label><input type="radio" name="alcance" value="temas"><span><b>Elegir temas</b><small>Omite los capítulos que todavía no has visto y practica solo con los demás.</small></span></label>
+    </div>
+    <div id="caja-temas" hidden>
+      <div class="acciones" style="margin:0 0 10px"><button class="btn" id="temas-todos" type="button">Marcar todos</button><button class="btn" id="temas-ninguno" type="button">Desmarcar todos</button></div>
+      <div class="temas-sel" id="lista-temas"></div>
+    </div>
+    <p class="aviso-temas" id="aviso-temas"></p>
     <div class="acciones"><button class="btn fuerte" id="btn-empezar" style="font-size:1.1rem;padding:14px 26px">Empezar el examen →</button><button class="btn" data-ir="inicio">Volver</button></div>
   </div>
 </main>
@@ -384,9 +406,10 @@
     for (const p of pesos) { if ((r -= p[1]) <= 0) return p[0]; }
     return pesos[pesos.length - 1][0];
   }
-  function armar(materia) {
+  function armar(materia, permitidos) {
     const banco = B[materia], usadas = new Set(), ids = [];
-    const porTema = banco.temas.map((_, t) => banco.preguntas.filter(p => p.t === t));
+    const vale = t => !permitidos || permitidos.includes(t);
+    const porTema = banco.temas.map((_, t) => vale(t) ? banco.preguntas.filter(p => p.t === t) : []);
     for (let k = 0; k < N; k++) {
       const meta = k / (N - 1);
       // tema de la posición k, según los exámenes de 2024 en adelante; si se agota, se prueba con los demás
@@ -398,7 +421,7 @@
       const p = elegir(candidatas);
       usadas.add(p.id); ids.push(p.id);
     }
-    return { materia, ids, resp: {}, marc: {}, inicio: Date.now(), fin: null, actual: 0 };
+    return { materia, temas: permitidos || null, ids, resp: {}, marc: {}, inicio: Date.now(), fin: null, actual: 0 };
   }
   const pregunta = id => B[ex.materia].preguntas.find(p => p.id === id);
   const src = (id, sol) => `img/${ex.materia}/${id}${sol ? "s" : ""}.webp`;
@@ -426,7 +449,7 @@
     ver("inicio");
   }
 
-  function empezar(materia) { ex = armar(materia); guardar(CLAVE, ex); abrirExamen(); }
+  function empezar(materia, permitidos) { ex = armar(materia, permitidos); guardar(CLAVE, ex); abrirExamen(); }
   function abrirExamen() {
     $("ex-titulo").textContent = "Simulacro de " + NOMBRE[ex.materia];
     $("mapa").innerHTML = ex.ids.map((_, i) => `<button data-i="${i}" aria-label="Pregunta ${i + 1}">${i + 1}</button>`).join("");
@@ -519,8 +542,30 @@
     materiaElegida = materia;
     $("instr-titulo").textContent = $("instr-barra").textContent = "Simulador de examen de " + NOMBRE[materia];
     $("total-banco").textContent = B[materia].preguntas.length.toLocaleString("es");
+    const cuenta = B[materia].temas.map((_, t) => B[materia].preguntas.filter(p => p.t === t).length);
+    $("lista-temas").innerHTML = B[materia].temas.map((n, t) => cuenta[t] ? `<label><input type="checkbox" value="${t}" checked><span>${n}</span><span class="n">${cuenta[t]}</span></label>` : "").join("");
+    document.querySelector('input[name="alcance"][value="todo"]').checked = true;
+    $("caja-temas").hidden = true;
+    revisarTemas();
     ver("instr");
   }
+  function temasElegidos() {
+    if (document.querySelector('input[name="alcance"]:checked').value === "todo") return null;
+    return [...$("lista-temas").querySelectorAll("input:checked")].map(i => +i.value);
+  }
+  function revisarTemas() {
+    const t = temasElegidos(), av = $("aviso-temas"), btn = $("btn-empezar");
+    if (!t) { av.textContent = ""; av.classList.remove("mal"); btn.disabled = false; return; }
+    const n = B[materiaElegida].preguntas.filter(p => t.includes(p.t)).length;
+    const ok = n >= N;
+    av.textContent = !t.length ? "Marca al menos un tema." : ok ? `Tu examen saldrá de ${n.toLocaleString("es")} preguntas de ${t.length} tema${t.length > 1 ? "s" : ""}.`
+      : `Con esos temas solo hay ${n} preguntas y el examen necesita ${N}. Marca algún tema más.`;
+    av.classList.toggle("mal", !ok); btn.disabled = !ok;
+  }
+  document.querySelectorAll('input[name="alcance"]').forEach(r => r.onchange = () => { $("caja-temas").hidden = temasElegidos() === null; revisarTemas(); });
+  $("lista-temas").onchange = revisarTemas;
+  $("temas-todos").onclick = () => { $("lista-temas").querySelectorAll("input").forEach(i => i.checked = true); revisarTemas(); };
+  $("temas-ninguno").onclick = () => { $("lista-temas").querySelectorAll("input").forEach(i => i.checked = false); revisarTemas(); };
 
   // ---------- aula de exámenes pasados (videos) ----------
   const V = window.VIDEOS || {};
@@ -560,7 +605,7 @@
     const [d, m] = b.dataset.ir.split(":");
     if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar(); else inicio();
   });
-  $("btn-empezar").onclick = () => empezar(materiaElegida);
+  $("btn-empezar").onclick = () => empezar(materiaElegida, temasElegidos());
   $("aula-salir").onclick = () => { if (window.AULA.salir()) inicio(); };
   $("btn-continuar").onclick = () => { ex = leer(CLAVE, null); if (ex) abrirExamen(); };
   $("btn-descartar").onclick = () => { borrar(CLAVE); inicio(); };
@@ -579,7 +624,7 @@
   $("salir-si").onclick = () => { $("dlg-salir").close(); borrar(CLAVE); inicio(); };
   $("dlg-no").onclick = () => $("dlg-entregar").close();
   $("dlg-si").onclick = () => entregar(false);
-  $("btn-otro").onclick = () => { const m = ex.materia; borrar(CLAVE); empezar(m); };
+  $("btn-otro").onclick = () => { const m = ex.materia, t = ex.temas; borrar(CLAVE); empezar(m, t); };
   $("btn-inicio").onclick = () => { borrar(CLAVE); inicio(); };
   $("btn-solo-malas").onclick = e => { const solo = e.target.textContent.startsWith("Ver solo");
     document.querySelectorAll(".revision.ok").forEach(a => a.hidden = solo); e.target.textContent = solo ? "Ver todas las preguntas" : "Ver solo las que fallé"; };
