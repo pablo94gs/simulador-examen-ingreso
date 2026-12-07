@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulador y aula virtual pre ESPOL</title>
-<meta name="description" content="Simuladores de examen de Matemáticas y Física, aula virtual y videos con la solución de exámenes pasados.">
+<title>Aula virtual · Preparación ESPOL y Universidad de Guayaquil</title>
+<meta name="description" content="Aula virtual de preparación para el ingreso a ESPOL y a la Universidad de Guayaquil: simuladores de examen, exámenes pasados resueltos en video y curso interactivo de Fundamentos de Matemáticas.">
 <style>
   :root {
     --tinta: #14213D; --suave: #5A6478; --linea: #DDE2EA; --fondo: #F4F6FA; --papel: #FFFFFF;
@@ -200,6 +200,58 @@
   .video .marco::after { content: "▶"; position: absolute; inset: 0; margin: auto; width: 64px; height: 44px; border-radius: 12px; background: rgba(200,0,0,.9); color: #fff; display: grid; place-items: center; font-size: 1.3rem; }
   .video .marco.puesto::after { display: none; }
 
+  /* ---------- universidad y carrera ---------- */
+  .unis { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; max-width: 760px; }
+  .uni { position: relative; background: var(--papel); border: 2px solid var(--linea); border-radius: var(--radio); padding: 20px; display: flex; gap: 16px; align-items: center; text-align: left;
+         box-shadow: 0 10px 30px -20px rgba(20,33,61,.45); transition: border-color .15s, box-shadow .15s; }
+  .uni:hover { border-color: var(--azul2); }
+  .uni[aria-pressed="true"] { border-color: var(--azul); background: #EEF3FD; box-shadow: 0 0 0 3px rgba(11,61,110,.15); }
+  .uni[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--azul); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+  .logo { position: relative; flex: none; width: 84px; height: 84px; border-radius: 16px; display: grid; place-items: center; color: #fff; font-family: Georgia, serif; font-weight: 700; font-size: 1.15rem; overflow: hidden; }
+  .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .uni h2 { font-size: 1.25rem; color: var(--azul); } .uni small { display: block; color: var(--suave); margin-top: 4px; font-size: .88rem; }
+  .buscar { font: inherit; padding: 10px 14px; border: 1.5px solid var(--linea); border-radius: 10px; width: 100%; max-width: 420px; margin-bottom: 14px; background: #fff; }
+  .area-car { margin: 0 0 16px; } .area-car h4 { margin: 0 0 8px; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1.5px solid var(--linea); background: var(--papel); border-radius: 999px; padding: 8px 15px; font-weight: 600; font-size: .93rem; }
+  .chip:hover { border-color: var(--azul2); } .chip[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .eleccion { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px 18px; margin-bottom: 18px; }
+  .eleccion b { color: var(--azul); }
+  .materia.prox { opacity: .75; cursor: default; } .materia.prox:hover { transform: none; border-color: var(--linea); }
+  .materia .candado.prox { background: #EEF0F4; color: var(--suave); }
+  .bloque-uni { margin-bottom: 28px; } .bloque-uni > h4 { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; font-size: 1.05rem; }
+  .bloque-uni .logo { width: 44px; height: 44px; border-radius: 10px; font-size: .62rem; }
+
+  /* ---------- curso interactivo ---------- */
+  .curso-cab { background: var(--azul); color: #fff; border-radius: var(--radio); padding: 24px 26px; display: grid; grid-template-columns: 1fr auto; gap: 16px 24px; align-items: center; margin-bottom: 24px; }
+  .curso-cab h2 { font-size: clamp(1.4rem, 3.4vw, 2rem); } .curso-cab p { margin: 6px 0 0; opacity: .9; }
+  .curso-cab .barra-av { grid-column: 1 / -1; }
+  .barra-av { display: flex; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .barra-av .pista { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.22); overflow: hidden; }
+  .barra-av .pista i { display: block; height: 100%; background: var(--ambar); transition: width .3s; }
+  .barra-av.clara .pista { background: var(--linea); } .barra-av.clara .pista i { background: var(--verde); }
+  .clase .etq { font-size: .78rem; font-weight: 800; border-radius: 99px; padding: 3px 10px; }
+  .etq.vid { background: #FDECEC; color: #A32020; } .etq.lee { background: #E8F0FB; color: var(--azul2); } .etq.lec { background: #FFF1CC; color: #7A5200; }
+  .clase.visto > header { background: var(--verde-f); }
+  .video-clase { margin-bottom: 14px; max-width: 720px; }
+  .sin-video { aspect-ratio: 16 / 9; border-radius: 12px; background: repeating-linear-gradient(135deg, #F2F4F8 0 14px, #E9ECF2 14px 28px); border: 2px dashed #C9D0DC;
+               display: grid; place-content: center; text-align: center; gap: 4px; color: var(--suave); padding: 10px; }
+  .sin-video span { font-size: 2rem; } .sin-video b { color: var(--tinta); }
+  .video-clase .marco { position: relative; aspect-ratio: 16 / 9; background: #000; display: block; width: 100%; border: 0; padding: 0; border-radius: 12px; overflow: hidden; }
+  .video-clase .marco img, .video-clase .marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+  .video-clase .marco::after { content: "▶"; position: absolute; inset: 0; margin: auto; width: 64px; height: 44px; border-radius: 12px; background: rgba(200,0,0,.9); color: #fff; display: grid; place-items: center; font-size: 1.3rem; }
+  .video-clase .marco.puesto::after { display: none; }
+  .nav-tema { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-top: 22px; }
+  .lec-cap { background: #FFF6DF; border: 1px solid #F1D38A; border-radius: var(--radio); padding: 18px 20px; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+  .lec-cap h3 { font-size: 1.15rem; margin-bottom: 4px; }
+  .hice { border: 2px solid var(--linea); background: var(--papel); border-radius: 12px; padding: 10px 16px; font-weight: 700; margin-top: 14px; }
+  .hice[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .autoeval { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--linea); }
+  .autoeval .btn[aria-pressed="true"].verde, .autoeval .btn[aria-pressed="true"].roja { box-shadow: 0 0 0 3px rgba(0,0,0,.15); }
+  .autoeval .btn:not([aria-pressed="true"]) { background: var(--papel); color: var(--tinta); border-color: var(--linea); }
+  h3.tema-lec { margin: 26px 0 12px; font-size: 1.1rem; color: var(--azul); }
+  @media (max-width: 640px) { .curso-cab { grid-template-columns: 1fr; } }
+
   @media (max-width: 860px) {
     .config { grid-template-columns: 1fr; }
     .fila-tema2 { grid-template-columns: 44px 1fr; } .fila-tema2 small { grid-column: 2; }
@@ -231,9 +283,9 @@
 <main id="vista-inicio">
   <section class="portada">
     <div class="ancho">
-      <div class="mini">Matemáticas · Física</div>
-      <h1>Simulador y aula virtual pre ESPOL</h1>
-      <p>Practica con simulacros armados con preguntas reales de exámenes anteriores, estudia con el aula virtual y repasa los exámenes pasados resueltos en video.</p>
+      <div class="mini">Preparación para el ingreso a la universidad</div>
+      <h1>Aula virtual</h1>
+      <p>Elige la universidad a la que quieres entrar y tu carrera: aquí encuentras los simuladores de examen, los exámenes pasados resueltos en video y el curso interactivo para prepararte.</p>
     </div>
   </section>
   <div class="ancho">
@@ -242,36 +294,26 @@
       <span><button class="btn fuerte" id="btn-continuar">Continuar</button> <button class="btn" id="btn-descartar">Descartarlo</button></span>
     </div>
     <section class="seccion">
-      <h3>¿Qué quieres hacer?</h3>
-      <div class="materias cuatro">
-        <button class="materia" data-ir="sim:matematicas">
-          <h2>Simulador de examen de Matemáticas</h2>
-          <div class="temas">20 preguntas en 1 hora 30 minutos: lógica y conjuntos, números reales, funciones, trigonometría, geometría, matrices, vectores…</div>
-          <div class="ir">Ver las instrucciones →</div>
-        </button>
-        <button class="materia" data-ir="sim:fisica">
-          <h2>Simulador de examen de Física</h2>
-          <div class="temas">20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.</div>
-          <div class="ir">Ver las instrucciones →</div>
-        </button>
-        <button class="materia" data-ir="aula">
-          <span class="candado">🔒 Con código de acceso</span>
-          <h2>Aula virtual</h2>
-          <div class="temas">Ejemplos resueltos y ejercicios propuestos por capítulo y tema, y simulador de lecciones con los temas, la cantidad de preguntas y el tiempo que elijas.</div>
-          <div class="ir">Entrar con mi código →</div>
-        </button>
-        <button class="materia" data-ir="pasados">
-          <h2>Aula de exámenes pasados</h2>
-          <div class="temas">Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.</div>
-          <div class="ir">Ver los exámenes resueltos →</div>
-        </button>
-      </div>
+      <h3>1. ¿Para qué universidad te preparas?</h3>
+      <p class="origen" style="margin:-6px 0 14px">Puedes elegir una o las dos.</p>
+      <div class="unis" id="unis"></div>
+    </section>
+    <section class="seccion" id="sec-carrera" hidden>
+      <h3>2. ¿Qué carrera quieres estudiar?</h3>
+      <p class="origen" id="carrera-nota" style="margin:-6px 0 14px"></p>
+      <input type="search" id="carrera-buscar" class="buscar" placeholder="Buscar carrera…" aria-label="Buscar carrera">
+      <div id="carreras"></div>
+    </section>
+    <section class="seccion" id="sec-recursos" hidden>
+      <h3 id="recursos-tit"></h3>
+      <div id="recursos"></div>
     </section>
     <section class="seccion" id="sec-intentos" hidden>
       <h3>Tus últimos simulacros</h3>
       <table class="intentos"><thead><tr><th>Fecha</th><th>Materia</th><th>Aciertos</th><th>Calificación</th><th>Tiempo</th></tr></thead><tbody id="tabla-intentos"></tbody></table>
     </section>
-    <p class="pie">Las preguntas provienen de exámenes de ingreso y de nivelación de años anteriores. Tus respuestas y tu historial se guardan solo en este dispositivo.</p>
+    <p class="pie">Las preguntas provienen de exámenes de ingreso y de nivelación de años anteriores. Tus respuestas, tu avance y tu historial se guardan solo en este dispositivo.
+      Sitio de preparación independiente: no pertenece a ESPOL ni a la Universidad de Guayaquil.</p>
   </div>
 </main>
 
@@ -387,7 +429,7 @@
 
 <dialog id="dlg-codigo">
   <form id="form-codigo">
-    <h3>Aula virtual</h3>
+    <h3>Aula interactiva</h3>
     <p>Escribe tu código de acceso para entrar.</p>
     <input type="password" id="codigo" inputmode="numeric" autocomplete="off" aria-label="Código de acceso">
     <p class="error" id="codigo-error" hidden></p>
@@ -397,6 +439,8 @@
 
 <script src="banco.js?v=20261202"></script>
 <script src="videos.js?v=20261202"></script>
+<script src="universidades.js?v=20261207"></script>
+<script src="aula_videos.js?v=20261207"></script>
 <script>
 (() => {
   "use strict";
@@ -457,8 +501,59 @@
     $("sec-intentos").hidden = !h.length;
     $("tabla-intentos").innerHTML = h.slice(0, 8).map(i => `<tr><td>${new Date(i.f).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</td>
       <td>${NOMBRE[i.m]}</td><td>${i.a} de ${N}</td><td><b>${i.a * 5}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("");
+    pintarEleccion();
     ver("inicio");
   }
+
+  // ---------- universidad y carrera ----------
+  const U = window.UNIVERSIDADES || {}, CARR = window.CARRERAS || [], ELEC = "aula_eleccion_v1";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let elec = leer(ELEC, { u: [], c: null });
+  const logo = k => `<span class="logo" style="background:${U[k].color}"><img src="${U[k].logo}" alt="" onerror="this.remove()">${esc(U[k].corto)}</span>`;
+  const carrerasDe = us => CARR.filter(c => us.length && us.every(u => c.u.includes(u)));
+  function pintarEleccion() {
+    elec.u = elec.u.filter(u => U[u]);
+    if (elec.c && !carrerasDe(elec.u).some(c => c.id === elec.c)) elec.c = null;
+    guardar(ELEC, elec);
+    $("unis").innerHTML = Object.entries(U).map(([k, u]) => `<button class="uni" data-uni="${k}" aria-pressed="${elec.u.includes(k)}">${logo(k)}
+      <span><h2>${esc(u.corto === "UG" ? "Universidad de Guayaquil" : u.corto)}</h2><small>${esc(u.nombre)}</small></span></button>`).join("");
+    $("sec-carrera").hidden = !elec.u.length;
+    const lista = carrerasDe(elec.u), filtro = $("carrera-buscar").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    $("carrera-nota").textContent = elec.u.length === 2 ? `Se muestran solo las ${lista.length} carreras que tienen las dos universidades.`
+      : elec.u.length ? `${lista.length} carreras de ${elec.u[0] === "ug" ? "la Universidad de Guayaquil" : "la ESPOL"}.` : "";
+    const visibles = lista.filter(c => !filtro || c.n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(filtro));
+    const areas = [...new Set(visibles.map(c => c.a))];
+    $("carreras").innerHTML = areas.map(a => `<div class="area-car"><h4>${esc(a)}</h4><div class="chips">${visibles.filter(c => c.a === a)
+      .map(c => `<button class="chip" data-carrera="${c.id}" aria-pressed="${elec.c === c.id}">${esc(c.n)}</button>`).join("")}</div></div>`).join("")
+      || `<p class="origen">Ninguna carrera coincide con «${esc($("carrera-buscar").value)}».</p>`;
+    const car = CARR.find(c => c.id === elec.c);
+    $("sec-recursos").hidden = !car;
+    if (car) { $("recursos-tit").textContent = "3. Tu preparación"; $("recursos").innerHTML = recursos(car); }
+  }
+  const tarjeta = (ir, titulo, texto, accion, extra = "") => ir
+    ? `<button class="materia" data-ir="${ir}">${extra}<h2>${titulo}</h2><div class="temas">${texto}</div><div class="ir">${accion}</div></button>`
+    : `<div class="materia prox" aria-disabled="true"><span class="candado prox">Próximamente</span><h2>${titulo}</h2><div class="temas">${texto}</div></div>`;
+  function recursos(car) {
+    const cab = `<div class="eleccion"><span>Te preparas para <b>${esc(car.n)}</b> en <b>${elec.u.map(u => u === "ug" ? "la Universidad de Guayaquil" : "la ESPOL").join(" y en ")}</b>.</span>
+      <button class="enlace" data-cambiar>Cambiar carrera</button></div>`;
+    const espol = `<div class="materias cuatro">
+      ${tarjeta("sim:matematicas", "Simulador de examen de Matemáticas", "20 preguntas en 1 hora 30 minutos: lógica y conjuntos, números reales, funciones, trigonometría, geometría, matrices, vectores…", "Ver las instrucciones →")}
+      ${tarjeta("sim:fisica", "Simulador de examen de Física", "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →")}
+      ${tarjeta(null, "Simulador de examen de Conocimientos generales", "Preguntas de razonamiento y cultura general como en el examen de ingreso.")}
+      ${tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →")}
+      ${tarjeta("aula", "Aula interactiva · Curso de Fundamentos de Matemáticas", "Todo el libro capítulo por capítulo: videos de cada ejercicio, tu avance por capítulo y por libro, y una lección al final de cada capítulo.", "Entrar al curso →", `<span class="candado">🔒 Con código de acceso</span>`)}
+    </div>`;
+    const ug = `<div class="materias">${tarjeta(null, "Material para la Universidad de Guayaquil", "Estamos preparando los simuladores y videos para el examen de la Universidad de Guayaquil.")}</div>`;
+    const bloque = (k, html) => elec.u.length > 1 ? `<div class="bloque-uni"><h4>${logo(k)} ${k === "ug" ? "Universidad de Guayaquil" : "ESPOL"}</h4>${html}</div>` : html;
+    return cab + (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", ug) : "");
+  }
+  $("unis").onclick = e => { const b = e.target.closest("[data-uni]"); if (!b) return;
+    const k = b.dataset.uni; elec.u = elec.u.includes(k) ? elec.u.filter(x => x !== k) : [...elec.u, k].sort(); pintarEleccion(); };
+  $("carreras").onclick = e => { const b = e.target.closest("[data-carrera]"); if (!b) return;
+    elec.c = elec.c === b.dataset.carrera ? null : b.dataset.carrera; pintarEleccion();
+    if (elec.c) $("sec-recursos").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("carrera-buscar").oninput = pintarEleccion;
+  $("recursos").addEventListener("click", e => { if (e.target.closest("[data-cambiar]")) { elec.c = null; pintarEleccion(); $("sec-carrera").scrollIntoView({ behavior: "smooth" }); } });
 
   function empezar(materia, permitidos) { ex = armar(materia, permitidos); guardar(CLAVE, ex); abrirExamen(); }
   function abrirExamen() {
@@ -612,7 +707,9 @@
 
   // ---------- eventos ----------
   window.SIM = { ver };
-  document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => {
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-ir]");
+    if (!b) return;
     const [d, m] = b.dataset.ir.split(":");
     if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar(); else inicio();
   });
@@ -656,6 +753,6 @@
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
 <script>window.AULA_V = "20261202a";</script>
-<script src="aula.js?v=20261202"></script>
+<script src="aula.js?v=20261207"></script>
 </body>
 </html>
