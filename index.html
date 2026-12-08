@@ -254,6 +254,35 @@
   h3.tema-lec { margin: 26px 0 12px; font-size: 1.1rem; color: var(--azul); }
   @media (max-width: 640px) { .curso-cab { grid-template-columns: 1fr; } }
 
+  /* ---------- menú desplegable de carreras y test ---------- */
+  .desplegable { position: relative; max-width: 560px; }
+  .desp-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--linea); border-radius: 12px; padding: 13px 16px; font-weight: 700; text-align: left; }
+  .desp-btn:hover, .desp-btn[aria-expanded="true"] { border-color: var(--azul2); }
+  .desp-panel { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: 0 20px 50px -20px rgba(20,33,61,.5); padding: 10px; }
+  .desp-panel .buscar { max-width: none; margin-bottom: 8px; }
+  .desp-lista { max-height: 340px; overflow-y: auto; }
+  .desp-grupo h4 { margin: 10px 6px 4px; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
+  .desp-op { display: flex; gap: 10px; align-items: center; padding: 8px 8px; border-radius: 8px; cursor: pointer; }
+  .desp-op:hover { background: #EEF3FD; } .desp-op input { width: 17px; height: 17px; accent-color: var(--azul); }
+  .chip .quitar { background: none; border: 0; color: inherit; font-size: 1.1rem; line-height: 1; padding: 0 0 0 6px; }
+  .bloque-ug { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 20px; margin-bottom: 18px; }
+  .bloque-ug h4 { font-family: Georgia, serif; font-size: 1.3rem; color: var(--azul); margin: 2px 0 0; }
+  .bloque-ug .materia { box-shadow: none; }
+  .test-lista { list-style: none; counter-reset: tp; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .test-preg { counter-increment: tp; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 12px 16px; }
+  .test-preg > span:first-child::before { content: counter(tp) ". "; font-weight: 800; color: var(--ambar); }
+  .test-ops { display: flex; gap: 6px; flex-wrap: wrap; }
+  .perfil { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .materia .btn { align-self: flex-start; margin-top: 6px; }
+
+  .ops-ug { display: grid; gap: 8px; margin-top: 14px; }
+  .op-ug { display: flex; gap: 10px; align-items: baseline; text-align: left; background: var(--papel); border: 2px solid var(--linea); border-radius: 12px; padding: 11px 14px; font-size: 1rem; line-height: 1.45; }
+  button.op-ug:hover:not(:disabled) { border-color: var(--azul2); }
+  .op-ug[aria-checked="true"] { background: #E5EEFB; border-color: var(--azul); }
+  .op-ug.bien { background: var(--verde-f); border-color: var(--verde); } .op-ug.mal { background: var(--rojo-f); border-color: var(--rojo); }
+  .op-ug:disabled { cursor: default; color: inherit; }
+  .op-ug b { color: var(--suave); }
+
   @media (max-width: 860px) {
     .config { grid-template-columns: 1fr; }
     .fila-tema2 { grid-template-columns: 44px 1fr; } .fila-tema2 small { grid-column: 2; }
@@ -299,8 +328,20 @@
     <section class="seccion" id="sec-carrera" hidden>
       <h3>2. ¿Qué carrera quieres estudiar?</h3>
       <p class="origen" id="carrera-nota" style="margin:-6px 0 14px"></p>
-      <input type="search" id="carrera-buscar" class="buscar" placeholder="Buscar carrera…" aria-label="Buscar carrera">
-      <div id="carreras"></div>
+      <div class="desplegable" id="desp">
+        <button type="button" class="desp-btn" id="desp-btn" aria-expanded="false" aria-controls="desp-panel"><span id="desp-txt">Elige hasta 3 carreras</span><span aria-hidden="true">▾</span></button>
+        <div class="desp-panel" id="desp-panel" hidden>
+          <input type="search" id="carrera-buscar" class="buscar" placeholder="Buscar carrera…" aria-label="Buscar carrera">
+          <p class="origen" id="desp-aviso" style="margin:0 4px 6px"></p>
+          <div id="carreras" class="desp-lista"></div>
+        </div>
+      </div>
+      <div class="chips" id="elegidas" style="margin:14px 0"></div>
+      <button class="btn fuerte" id="btn-ver-prep" hidden style="font-size:1.05rem;padding:13px 24px">Ver mi preparación →</button>
+    </section>
+    <section class="seccion">
+      <div class="aviso test-aviso"><span><b>¿Todavía no sabes qué estudiar?</b> Haz el test de orientación: 30 preguntas sobre lo que te gusta y te sugerimos 5 carreras.</span>
+        <button class="btn fuerte" id="btn-test">Hacer el test →</button></div>
     </section>
     <p class="pie">Las preguntas provienen de exámenes de ingreso y de nivelación de años anteriores. Tus respuestas, tu avance y tu historial se guardan solo en este dispositivo.
       Sitio de preparación independiente: no pertenece a ESPOL ni a la Universidad de Guayaquil.</p>
@@ -331,6 +372,12 @@
     <p class="pie">Las preguntas provienen de exámenes de ingreso y de nivelación de años anteriores. Tus respuestas, tu avance y tu historial se guardan solo en este dispositivo.
       Sitio de preparación independiente: no pertenece a ESPOL ni a la Universidad de Guayaquil.</p>
   </div>
+</main>
+
+<!-- ============ TEST DE ORIENTACIÓN ============ -->
+<main id="vista-test" hidden>
+  <div class="barra"><div class="ancho"><button class="btn salir" data-ir="inicio">← <span class="largo">Página principal</span><span class="corto">Inicio</span></button><div class="tit">Test de orientación de carreras</div></div></div>
+  <div class="ancho pagina" id="test-cuerpo"></div>
 </main>
 
 <!-- ============ INSTRUCCIONES DEL SIMULADOR ============ -->
@@ -455,7 +502,7 @@
 
 <script src="banco.js?v=20261202"></script>
 <script src="videos.js?v=20261202"></script>
-<script src="universidades.js?v=20261207b"></script>
+<script src="universidades.js?v=20261208"></script>
 <script src="aula_videos.js?v=20261207"></script>
 <script>
 (() => {
@@ -499,7 +546,7 @@
 
   // ---------- vistas ----------
   function ver(v) {
-    for (const n of ["inicio", "carrera", "instr", "examen", "resultado", "pasados", "aula"]) $("vista-" + n).hidden = n !== v;
+    for (const n of ["inicio", "carrera", "test", "instr", "examen", "resultado", "pasados", "aula"]) $("vista-" + n).hidden = n !== v;
     window.scrollTo(0, 0);
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -518,60 +565,151 @@
     $("tabla-intentos").innerHTML = h.slice(0, 8).map(i => `<tr><td>${new Date(i.f).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</td>
       <td>${NOMBRE[i.m]}</td><td>${i.a} de ${N}</td><td><b>${i.a * 5}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("");
     pintarEleccion();
-    const car = CARR.find(c => c.id === elec.c);
-    if (!car) { ver("inicio"); return; }
-    const donde = elec.u.map(u => u === "ug" ? "la Universidad de Guayaquil" : "la ESPOL").join(" y a ");
+    const cs = elegidas();
+    if (!cs.length) { ver("inicio"); return; }
+    const donde = elec.u.map(nombreU).join(" y a ");
     $("carrera-logos").innerHTML = elec.u.map(logo).join("");
-    $("carrera-tit").textContent = car.n;
-    $("carrera-barra").textContent = car.n;
+    $("carrera-tit").textContent = cs.map(c => c.n).join(" · ");
+    $("carrera-barra").textContent = cs.length === 1 ? cs[0].n : "Tus carreras";
     $("carrera-sub").textContent = `Preparación para el examen de ingreso a ${donde}.`;
     $("recursos").innerHTML = recursos();
     ver("carrera");
   }
 
   // ---------- universidad y carrera ----------
-  const U = window.UNIVERSIDADES || {}, CARR = window.CARRERAS || [], ELEC = "aula_eleccion_v1";
+  const U = window.UNIVERSIDADES || {}, CARR = window.CARRERAS || [], ELEC = "aula_eleccion_v2", MAXC = 3;
+  const UGB = window.UG_BLOQUES || {}, UGM = window.UG_MATERIAS || {}, AREAS = window.AREAS || {}, AREA_E = window.AREA_ESPOL || {};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let elec = leer(ELEC, { u: [], c: null });
+  const sinTilde = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  let elec = leer(ELEC, null);
+  if (!elec) { const v = leer("aula_eleccion_v1", { u: [], c: null }); elec = { u: v.u || [], c: v.c ? [v.c] : [] }; }
   const logo = k => `<span class="logo" style="background:${U[k].color}"><img src="${U[k].logo}" alt="" onerror="this.remove()">${esc(U[k].corto)}</span>`;
+  const nombreU = k => k === "ug" ? "la Universidad de Guayaquil" : "la ESPOL";
   const carrerasDe = us => CARR.filter(c => us.length && us.every(u => c.u.includes(u)));
+  const areaDe = c => c.b || AREA_E[c.id] || 1;
+  const elegidas = () => elec.c.map(id => CARR.find(c => c.id === id)).filter(Boolean);
   function pintarEleccion() {
     elec.u = elec.u.filter(u => U[u]);
-    if (elec.c && !carrerasDe(elec.u).some(c => c.id === elec.c)) elec.c = null;
+    const lista = carrerasDe(elec.u);
+    elec.c = elec.c.filter(id => lista.some(c => c.id === id)).slice(0, MAXC);
     guardar(ELEC, elec);
     $("unis").innerHTML = Object.entries(U).map(([k, u]) => `<button class="uni" data-uni="${k}" aria-pressed="${elec.u.includes(k)}">${logo(k)}
       <span><h2>${esc(u.corto === "UG" ? "Universidad de Guayaquil" : u.corto)}</h2><small>${esc(u.nombre)}</small></span></button>`).join("");
     $("sec-carrera").hidden = !elec.u.length;
-    const lista = carrerasDe(elec.u), filtro = $("carrera-buscar").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-    $("carrera-nota").textContent = elec.u.length === 2 ? `Se muestran solo las ${lista.length} carreras que tienen las dos universidades.`
-      : elec.u.length ? `${lista.length} carreras de ${elec.u[0] === "ug" ? "la Universidad de Guayaquil" : "la ESPOL"}.` : "";
-    const visibles = lista.filter(c => !filtro || c.n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(filtro));
-    const areas = [...new Set(visibles.map(c => c.a))];
-    $("carreras").innerHTML = areas.map(a => `<div class="area-car"><h4>${esc(a)}</h4><div class="chips">${visibles.filter(c => c.a === a)
-      .map(c => `<button class="chip" data-carrera="${c.id}" aria-pressed="${elec.c === c.id}">${esc(c.n)}</button>`).join("")}</div></div>`).join("")
-      || `<p class="origen">Ninguna carrera coincide con «${esc($("carrera-buscar").value)}».</p>`;
+    $("carrera-nota").textContent = elec.u.length === 2 ? `Se muestran solo las ${lista.length} carreras que tienen las dos universidades. Puedes elegir hasta ${MAXC}.`
+      : elec.u.length ? `${lista.length} carreras de ${nombreU(elec.u[0])}. Puedes elegir hasta ${MAXC}.` : "";
+    const filtro = sinTilde($("carrera-buscar").value.trim()), llenas = elec.c.length >= MAXC;
+    const visibles = lista.filter(c => !filtro || sinTilde(c.n).includes(filtro));
+    const areas = [...new Set(visibles.map(areaDe))].sort((a, b) => a - b);
+    $("carreras").innerHTML = areas.map(a => `<div class="desp-grupo"><h4>${esc(AREAS[a] || "")}</h4>${visibles.filter(c => areaDe(c) === a).sort((x, y) => x.n.localeCompare(y.n, "es"))
+      .map(c => { const si = elec.c.includes(c.id); return `<label class="desp-op${!si && llenas ? " apagado" : ""}"><input type="checkbox" data-carrera="${c.id}"${si ? " checked" : ""}${!si && llenas ? " disabled" : ""}> ${esc(c.n)}</label>`; }).join("")}</div>`).join("")
+      || `<p class="origen" style="padding:8px">Ninguna carrera coincide con «${esc($("carrera-buscar").value)}».</p>`;
+    $("desp-txt").textContent = elec.c.length ? `${elec.c.length} de ${MAXC} carreras elegidas` : `Elige hasta ${MAXC} carreras`;
+    $("elegidas").innerHTML = elegidas().map(c => `<span class="chip" aria-pressed="true">${esc(c.n)} <button class="quitar" data-quitar="${c.id}" aria-label="Quitar ${esc(c.n)}">×</button></span>`).join("");
+    $("desp-aviso").textContent = llenas ? `Ya elegiste ${MAXC} carreras: quita una para cambiarla.` : "";
+    $("btn-ver-prep").hidden = !elec.c.length;
   }
   const tarjeta = (ir, titulo, texto, accion, extra = "") => ir
     ? `<button class="materia" data-ir="${ir}">${extra}<h2>${titulo}</h2><div class="temas">${texto}</div><div class="ir">${accion}</div></button>`
     : `<div class="materia prox" aria-disabled="true"><span class="candado prox">Próximamente</span><h2>${titulo}</h2><div class="temas">${texto}</div></div>`;
+  const CANDADO = `<span class="candado">🔒 Con código de acceso</span>`;
   function recursos() {
     const espol = `<div class="materias cuatro">
       ${tarjeta("sim:matematicas", "Simulador de examen de Matemáticas", "20 preguntas en 1 hora 30 minutos: lógica y conjuntos, números reales, funciones, trigonometría, geometría, matrices, vectores…", "Ver las instrucciones →")}
       ${tarjeta("sim:fisica", "Simulador de examen de Física", "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →")}
       ${tarjeta(null, "Simulador de examen de Conocimientos generales", "Preguntas de razonamiento y cultura general como en el examen de ingreso.")}
       ${tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →")}
-      ${tarjeta("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Todo el libro capítulo por capítulo: videos de cada ejercicio, tu avance por capítulo y por libro, y una lección al final de cada capítulo.", "Entrar al curso →", `<span class="candado">🔒 Con código de acceso</span>`)}
+      ${tarjeta("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Todo el libro capítulo por capítulo: videos de cada ejercicio, tu avance por capítulo y por libro, y una lección al final de cada capítulo.", "Entrar al curso →", CANDADO)}
     </div>`;
-    const ug = `<div class="materias">${tarjeta(null, "Material para la Universidad de Guayaquil", "Estamos preparando los simuladores y videos para el examen de la Universidad de Guayaquil.")}</div>`;
+    const bloques = [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort();
+    const ug = bloques.map(b => { const B = UGB[b], para = elegidas().filter(c => c.b === b).map(c => c.n);
+      return `<div class="bloque-ug"><div class="mini2">Bloque de conocimiento ${b}</div><h4>${esc(B.nombre)}</h4><p class="origen" style="margin:2px 0 14px">Para ${esc(para.join(", "))}. Materias del examen: ${B.materias.map(m => UGM[m]).join(", ")}.</p>
+        <div class="materias cuatro">${B.materias.map(m => tarjeta(`ug:${b}:${m}`, `Curso de ${UGM[m]}`, "Las preguntas de la guía de estudio de la UG resueltas paso a paso, organizadas por unidades en el orden del temario, con tu avance.", "Entrar al curso →", CANDADO)).join("")}
+        ${tarjeta(`ugsim:${b}`, "Simulacro del bloque", `Preguntas al azar de ${B.materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →", CANDADO)}</div></div>`; }).join("");
     const bloque = (k, html) => elec.u.length > 1 ? `<div class="bloque-uni"><h4>${logo(k)} ${k === "ug" ? "Universidad de Guayaquil" : "ESPOL"}</h4>${html}</div>` : html;
     return (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", ug) : "");
   }
   $("unis").onclick = e => { const b = e.target.closest("[data-uni]"); if (!b) return;
     const k = b.dataset.uni; elec.u = elec.u.includes(k) ? elec.u.filter(x => x !== k) : [...elec.u, k].sort(); pintarEleccion(); };
-  $("carreras").onclick = e => { const b = e.target.closest("[data-carrera]"); if (!b) return;
-    elec.c = b.dataset.carrera; guardar(ELEC, elec); inicio(); };
+  $("carreras").onchange = e => { const t = e.target.closest("[data-carrera]"); if (!t) return;
+    const id = t.dataset.carrera; elec.c = t.checked ? [...elec.c.filter(x => x !== id), id].slice(0, MAXC) : elec.c.filter(x => x !== id); pintarEleccion(); };
+  $("elegidas").onclick = e => { const b = e.target.closest("[data-quitar]"); if (b) { elec.c = elec.c.filter(x => x !== b.dataset.quitar); pintarEleccion(); } };
   $("carrera-buscar").oninput = pintarEleccion;
+  const abrirDesp = si => { $("desp-panel").hidden = !si; $("desp-btn").setAttribute("aria-expanded", String(si)); if (si) $("carrera-buscar").focus(); };
+  $("desp-btn").onclick = () => abrirDesp($("desp-panel").hidden);
+  document.addEventListener("click", e => { if (!$("desp-panel").hidden && !e.target.closest("#desp")) abrirDesp(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("desp-panel").hidden) abrirDesp(false); });
+  $("btn-ver-prep").onclick = () => { abrirDesp(false); inicio(); };
   document.querySelector("#vista-carrera [data-cambiar]").onclick = () => { pintarEleccion(); ver("inicio"); };
+
+  // ---------- test de orientación vocacional ----------
+  const PERFIL = {
+    R: ["Práctico", "Te gusta hacer cosas con las manos, usar herramientas y máquinas, y ver resultados concretos."],
+    I: ["Investigador", "Te gusta entender cómo funcionan las cosas, resolver problemas y trabajar con ideas, datos y ciencia."],
+    A: ["Creativo", "Te gusta crear, diseñar y expresarte con imágenes, palabras, música o formas."],
+    S: ["Social", "Te gusta ayudar, enseñar, cuidar y trabajar con personas."],
+    E: ["Emprendedor", "Te gusta dirigir, convencer, negociar y tomar decisiones."],
+    C: ["Organizado", "Te gusta el orden, los números, los procedimientos claros y planificar."],
+  };
+  const PREG = [
+    ["R", "Armar, reparar o construir cosas con herramientas"], ["I", "Resolver problemas de matemáticas o de lógica"],
+    ["A", "Dibujar, diseñar o pintar"], ["S", "Ayudar a otras personas con sus problemas"], ["E", "Dirigir un grupo o un proyecto"],
+    ["C", "Organizar archivos, datos o cuentas"], ["R", "Trabajar al aire libre, en el campo o en una obra"],
+    ["I", "Hacer experimentos y descubrir por qué pasan las cosas"], ["A", "Escribir historias, poemas o artículos"],
+    ["S", "Enseñar o explicar algo a otros"], ["E", "Vender, negociar o convencer a alguien"], ["C", "Seguir procedimientos y normas con precisión"],
+    ["R", "Manejar máquinas, equipos o vehículos"], ["I", "Investigar sobre ciencia, salud o tecnología"],
+    ["A", "Tocar música, actuar o crear videos"], ["S", "Cuidar a enfermos, niños o adultos mayores"], ["E", "Tener mi propio negocio"],
+    ["C", "Llevar el control del dinero o de un presupuesto"], ["R", "Hacer deporte o actividades físicas"],
+    ["I", "Programar o entender cómo funciona una computadora"], ["A", "Decorar espacios o combinar colores y formas"],
+    ["S", "Trabajar en grupo por mi comunidad"], ["E", "Hablar en público y debatir"], ["C", "Trabajar con hojas de cálculo y números"],
+    ["R", "Cuidar plantas o animales"], ["I", "Analizar datos y sacar conclusiones"], ["A", "Proponer ideas originales y diferentes"],
+    ["S", "Escuchar y aconsejar a mis amigos"], ["E", "Tomar decisiones y asumir riesgos"], ["C", "Planificar mi tiempo y cumplir horarios"],
+  ];
+  const RESP = [[2, "Me gusta"], [1, "Me da igual"], [0, "No me gusta"]];
+  let test = {};
+  function abrirTest() {
+    test = {};
+    $("test-cuerpo").innerHTML = `<h2 class="titulo" style="margin-bottom:6px">Test de orientación de carreras</h2>
+      <p class="origen" style="margin:0 0 18px">Responde las ${PREG.length} preguntas pensando en lo que de verdad disfrutas, no en lo que te sale bien. Al final te sugerimos 5 carreras.</p>
+      <ol class="test-lista">${PREG.map(([, t], i) => `<li class="test-preg"><span>${esc(t)}</span><span class="test-ops">${RESP.map(([v, r]) =>
+        `<button class="chip" data-test="${i}:${v}" aria-pressed="false">${r}</button>`).join("")}</span></li>`).join("")}</ol>
+      <div class="acciones"><button class="btn fuerte" id="test-ver" disabled>Ver mis carreras sugeridas →</button><span class="origen" id="test-faltan"></span></div>`;
+    faltanTest(); ver("test");
+  }
+  function faltanTest() { const f = PREG.length - Object.keys(test).length; $("test-ver").disabled = f > 0; $("test-faltan").textContent = f ? `Te falta${f === 1 ? "" : "n"} ${f}.` : ""; }
+  function resultadoTest() {
+    const s = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+    PREG.forEach(([l], i) => s[l] += test[i] || 0);
+    const orden = Object.keys(s).sort((a, b) => s[b] - s[a]);
+    const base = elec.u.length ? carrerasDe(elec.u) : CARR;
+    const puntaje = c => [...c.p].reduce((t, l, k) => t + s[l] * [3, 2, 1][k], 0) / 60;
+    const top = base.map(c => [c, puntaje(c)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    $("test-cuerpo").innerHTML = `<h2 class="titulo" style="margin-bottom:6px">Tus resultados</h2>
+      <div class="perfil">${orden.slice(0, 2).map(l => `<div class="ficha"><b>${PERFIL[l][0]}</b><span>${PERFIL[l][1]}</span></div>`).join("")}</div>
+      <div class="por-tema" style="margin:18px 0 26px;max-width:560px">${orden.map(l => `<div class="fila-tema"><span>${PERFIL[l][0]}</span><span class="pista"><i style="width:${s[l] * 10}%"></i></span><b>${s[l] * 10} %</b></div>`).join("")}</div>
+      <h3 style="margin-bottom:12px">5 carreras que podrían interesarte${elec.u.length ? ` en ${elec.u.map(nombreU).join(" y en ")}` : ""}</h3>
+      <div class="materias">${top.map(([c, p], i) => `<div class="materia"><div class="mini2">${i + 1}.ª opción · afinidad ${Math.round(p * 100)} %</div><h2>${esc(c.n)}</h2>
+        <div class="temas">${c.u.map(u => u === "ug" ? "Universidad de Guayaquil" : "ESPOL").join(" · ")}${c.b ? ` · Bloque ${c.b} de la UG` : ""}</div>
+        <button class="btn${elec.c.includes(c.id) ? "" : " fuerte"}" data-testcar="${c.id}"${elec.c.includes(c.id) ? " disabled" : ""}>${elec.c.includes(c.id) ? "Ya está en tus carreras" : "Prepararme para esta carrera"}</button></div>`).join("")}</div>
+      <p class="origen" style="margin-top:18px">El test es una guía según tus gustos, no una decisión: conversa también con tu familia y tus profesores y averigua qué se estudia en cada carrera.</p>
+      <div class="acciones"><button class="btn" id="test-otra">Repetir el test</button><button class="btn" data-ir="inicio">Volver al inicio</button></div>`;
+    window.scrollTo(0, 0);
+  }
+  $("test-cuerpo").addEventListener("click", e => {
+    const t = e.target.closest("[data-test]");
+    if (t) { const [i, v] = t.dataset.test.split(":"); test[i] = +v;
+      t.parentElement.querySelectorAll("[data-test]").forEach(b => b.setAttribute("aria-pressed", String(b === t))); faltanTest(); return; }
+    if (e.target.id === "test-ver") return resultadoTest();
+    if (e.target.id === "test-otra") return abrirTest();
+    const c = e.target.closest("[data-testcar]");
+    if (c) {
+      const car = CARR.find(x => x.id === c.dataset.testcar);
+      if (!elec.u.length || !elec.u.every(u => car.u.includes(u))) elec.u = car.u.length === 2 && elec.u.length ? elec.u.filter(u => car.u.includes(u)) : [...car.u].sort();
+      if (elec.c.length >= MAXC) { alert(`Ya tienes ${MAXC} carreras elegidas. Quita una en la página principal para agregar esta.`); return; }
+      elec.c = [...elec.c, car.id]; pintarEleccion(); inicio();
+    }
+  });
+  $("btn-test").onclick = abrirTest;
 
   function empezar(materia, permitidos) { ex = armar(materia, permitidos); guardar(CLAVE, ex); abrirExamen(); }
   function abrirExamen() {
@@ -729,7 +867,9 @@
     const b = e.target.closest("[data-ir]");
     if (!b) return;
     const [d, m] = b.dataset.ir.split(":");
-    if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar(); else inicio();
+    if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar();
+    else if (d === "ug" || d === "ugsim") window.AULA.entrar({ ug: +m, materia: d === "ug" ? b.dataset.ir.split(":")[2] : null });
+    else inicio();
   });
   $("btn-empezar").onclick = () => empezar(materiaElegida, temasElegidos());
   $("aula-salir").onclick = () => { if (window.AULA.salir()) inicio(); };
@@ -770,7 +910,7 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261202a";</script>
-<script src="aula.js?v=20261207"></script>
+<script>window.AULA_V = "20261208b";</script>
+<script src="aula.js?v=20261208"></script>
 </body>
 </html>

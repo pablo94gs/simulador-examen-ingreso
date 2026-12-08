@@ -96,7 +96,7 @@
   }
   function pintar(html, titulo) {
     cuerpo.innerHTML = html; $("aula-tit").textContent = titulo || "Aula interactiva";
-    $("aula-reloj").hidden = $("aula-entregar").hidden = !(lec && !lec.fin);
+    $("aula-reloj").hidden = $("aula-entregar").hidden = !((lec && !lec.fin) || (ugs && !ugs.fin));
     formulas(cuerpo); activar(); window.scrollTo(0, 0);
   }
 
@@ -374,6 +374,146 @@
       <h3 style="margin-bottom:12px">Revisión pregunta por pregunta</h3>${tarjetas}`, "Resultado de la lección");
   }
 
+  // ---------- cursos de la Universidad de Guayaquil (guías de estudio por bloque) ----------
+  // Cada materia es aula/ug_<materia>.js (cifrado): { nombre, unidades: [{id, titulo, temas}], preguntas: [{id, u, enun, ops, r, sol, img, nota}] }.
+  const UGB = window.UG_BLOQUES || {}, UGM = window.UG_MATERIAS || {}, UGAV = "ug_avance_v1", UGSH = "ug_simulacros_v1";
+  const UGD = new Map();
+  let ugs = null;                                   // simulacro del bloque en curso
+  async function ugDatos(m) {
+    if (!UGD.has(m)) UGD.set(m, descifrar("ug_" + m, llave).then(b => JSON.parse(new TextDecoder().decode(b))).catch(e => { UGD.delete(m); throw e; }));
+    return UGD.get(m);
+  }
+  const ugAv = () => leer(UGAV, {});
+  const L = "ABCDE";
+  // Las opciones se barajan con un orden fijo por pregunta (la guía carga casi todas las respuestas en la A). No se barajan
+  // las opciones que dependen de su posición («todas las anteriores», «a y b») ni las que son gráficas dentro de la figura.
+  const FIJAS = /anteriores|ambas|todas las|ninguna de|\b[a-e]\s*y\s*[a-e]\b|^\s*[a-e1-5]\s*[\)\.]?\s*$/i;
+  function ugOrden(q) {
+    const idx = q.ops.map((_, i) => i);
+    if (q.ops.some(o => FIJAS.test(o.replace(/<[^>]+>/g, "")))) return idx;
+    let h = 2166136261; for (const ch of q.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    for (let i = idx.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return idx;
+  }
+  const letraVista = (q, orig) => L[ugOrden(q).indexOf(L.indexOf(orig))] || orig;     // letra original → letra que ve el estudiante
+  const conLetras = (q, t) => (t || "").split(/(\\\(.*?\\\)|\\\[[\s\S]*?\\\])/).map((p, i) => i % 2 ? p     // las fórmulas no se tocan
+    : p.replace(/\{([A-E])\}/g, (_, x) => letraVista(q, x).toLowerCase() + ")")).join("");
+  const ugOps = (q, f) => ugOrden(q).map((o, i) => f(q.ops[o], L[o], L[i])).join("");      // f(texto, letra original, letra en pantalla)
+  const ugImg = q => q.img ? `<div class="lienzo" style="margin:10px 0"><img class="cif" data-a="ug_${esc(q.img.replace(/\.webp$/, ""))}" alt="Figura de la pregunta" style="height:auto"></div>` : "";
+  const ugEnun = q => `<div class="texto">${q.enun}</div>${ugImg(q)}`;
+  const ugSol = q => `<div class="texto">${conLetras(q, q.sol)}<p class="resp-final"><b>Respuesta:</b> ${letraVista(q, q.r).toLowerCase()}) ${q.ops[L.indexOf(q.r)] || ""}</p>${q.nota ? `<p class="origen">Nota: ${conLetras(q, q.nota)}</p>` : ""}</div>`;
+  function ugCuenta(d, av, u) {
+    const ps = d.preguntas.filter(q => !u || q.u === u), r = av[d.id] || {};
+    return { n: ps.length, hechas: ps.filter(q => r[q.id]).length, bien: ps.filter(q => r[q.id] === q.r).length };
+  }
+  async function ugCurso(b, m) {
+    lec = null; ugs = null; clearInterval(tic);
+    const d = await ugDatos(m), av = ugAv(), t = ugCuenta(d, av);
+    const sig = d.unidades.find(u => { const c = ugCuenta(d, av, u.id); return c.n && c.hechas < c.n; });
+    const filas = d.unidades.map((u, i) => { const c = ugCuenta(d, av, u.id);
+      return c.n ? `<button class="fila-tema2" data-acc="ugu:${b}:${m}:${u.id}"><b>${i + 1}</b><span>${esc(u.titulo)}</span>
+        <small>${c.n} pregunta${c.n === 1 ? "" : "s"}${c.hechas ? ` · ${c.hechas === c.n ? "completa ✓" : `${c.hechas} respondidas`} · ${c.bien} bien` : ""}</small></button>`
+        : `<div class="fila-tema2 apagado" style="cursor:default"><b style="color:#B8BFCC">${i + 1}</b><span>${esc(u.titulo)}</span><small>Tema del temario sin preguntas en la guía</small></div>`; }).join("");
+    pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Universidad de Guayaquil · Bloque ${b}: ${esc(UGB[b]?.nombre || "")}</div><h2>Curso de ${esc(d.nombre)}</h2>
+        <p>${d.preguntas.length} preguntas de la guía de estudio resueltas paso a paso, en ${d.unidades.length} unidades en el orden del temario. Responde cada una y mira la solución.</p></div>
+        ${sig ? `<button class="btn ambar" data-acc="ugu:${b}:${m}:${sig.id}">${t.hechas ? "Continuar donde quedé" : "Empezar el curso"} →</button>` : "<b>¡Curso completo!</b>"}
+        <div class="barra-av"><span>Avance</span><span class="pista"><i style="width:${pct(t.hechas, t.n)}%"></i></span><span>${pct(t.hechas, t.n)} %</span></div></section>
+      ${t.hechas ? `<p class="origen" style="margin:-10px 0 18px">${t.hechas} de ${t.n} respondidas · ${t.bien} bien (${pct(t.bien, t.hechas)} % de acierto).</p>` : ""}
+      <section class="seccion" style="margin-top:0"><h3>Unidades</h3><div class="lista-temas">${filas}</div></section>
+      <div class="lec-cap"><div><h3>📝 Simulacro del bloque ${b}</h3><span class="origen" style="margin:0">Preguntas al azar de ${UGB[b].materias.map(x => UGM[x]).join(", ")}, con tiempo y solucionario.</span></div>
+        <button class="btn ambar" data-acc="ugsim:${b}">Armar el simulacro →</button></div>`, `Curso de ${d.nombre}`);
+  }
+  function ugPregunta(q, m, r, k) {
+    const tuya = r[q.id], hecha = !!tuya;
+    return `<article class="revision${hecha ? (tuya === q.r ? " ok" : " mal") : ""}" id="ugq-${q.id}"><header><span class="num">Pregunta ${k}</span>
+        ${hecha ? `<span class="sello">${tuya === q.r ? "✓ Correcta" : `✗ Marcaste ${letraVista(q, tuya).toLowerCase()})`}</span>` : ""}</header>
+      <div class="cuerpo">${ugEnun(q)}<div class="ops-ug">${ugOps(q, (o, l, v) => {
+        const cls = hecha ? (l === q.r ? " bien" : l === tuya ? " mal" : "") : "";
+        return `<button class="op-ug${cls}" data-ugr="${m}:${q.id}:${l}"${hecha ? " disabled" : ""}><b>${v.toLowerCase()})</b> <span>${o}</span></button>`; })}</div>
+        ${hecha ? `<div class="sol-lec"><h4>Solución</h4>${ugSol(q)}</div><button class="btn chico" data-ugborrar="${m}:${q.id}" style="margin-top:10px">Intentar de nuevo</button>` : ""}</div></article>`;
+  }
+  async function ugUnidad(b, m, uid) {
+    const d = await ugDatos(m), av = ugAv(), r = av[m] || {}, us = d.unidades.filter(u => d.preguntas.some(q => q.u === u.id));
+    const i = us.findIndex(u => u.id === uid), u = us[i], ps = d.preguntas.filter(q => q.u === uid), c = ugCuenta(d, av, uid);
+    const ant = us[i - 1], sig = us[i + 1];
+    pintar(migas([[`Curso de ${d.nombre}`, `ugc:${b}:${m}`], [u.titulo]]) + `<h2 class="titulo" style="margin-bottom:8px">${esc(u.titulo)}</h2>
+      ${u.temas?.length ? `<details class="sol" style="margin-bottom:10px"><summary>Temas del temario en esta unidad</summary><ul class="origen">${u.temas.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
+      <div style="max-width:520px;margin-bottom:20px" id="av-tema">${barra(c.hechas, c.n, true)}</div>
+      ${ps.map((q, k) => ugPregunta(q, m, r, k + 1)).join("")}
+      <div class="nav-tema">${ant ? `<button class="btn" data-acc="ugu:${b}:${m}:${ant.id}">← ${esc(ant.titulo)}</button>` : `<button class="btn" data-acc="ugc:${b}:${m}">← Curso de ${esc(d.nombre)}</button>`}
+        ${sig ? `<button class="btn fuerte" data-acc="ugu:${b}:${m}:${sig.id}">${esc(sig.titulo)} →</button>` : `<button class="btn ambar" data-acc="ugsim:${b}">Hacer el simulacro del bloque →</button>`}</div>`, u.titulo);
+  }
+  function ugResponder(m, id, l) {
+    const av = ugAv(); (av[m] ??= {}); if (l) av[m][id] = l; else delete av[m][id]; guardar(UGAV, av);
+    ugDatos(m).then(d => {
+      const art = $("ugq-" + id); if (!art) return;
+      const q = d.preguntas.find(x => x.id === id), k = art.querySelector(".num").textContent.replace(/\D/g, "");
+      art.outerHTML = ugPregunta(q, m, av[m], k);
+      const nuevo = $("ugq-" + id); formulas(nuevo); activar();
+      const ps = [...cuerpo.querySelectorAll("[id^=ugq-]")], hechas = ps.filter(a => av[m][a.id.slice(4)]).length;
+      $("av-tema").innerHTML = barra(hechas, ps.length, true);
+    });
+  }
+
+  // ---------- simulacro del bloque ----------
+  async function ugSimConfig(b) {
+    lec = null; ugs = null; clearInterval(tic);
+    const ds = await Promise.all(UGB[b].materias.map(ugDatos)), hist = leer(UGSH, []).filter(h => h.b === b);
+    pintar(`<h2 class="titulo">Simulacro del bloque ${b}: ${esc(UGB[b].nombre)}</h2>
+      <div class="config"><section class="panel"><h3>Preguntas por materia</h3>
+        ${ds.map(d => `<label class="campo">${esc(d.nombre)} <small class="cuenta">(hay ${d.preguntas.length})</small><input type="number" data-ugn="${d.id}" min="0" max="${d.preguntas.length}" value="${Math.min(10, d.preguntas.length)}"></label>`).join("")}</section>
+        <section class="panel"><h3>Tiempo</h3><label class="campo">Minutos<input type="number" id="ug-min" min="5" max="300" value="60"></label>
+          <button class="btn fuerte" data-acc="ugsimir:${b}" style="width:100%;margin-top:6px">Empezar el simulacro</button>
+          <p class="origen">Las preguntas salen al azar de la guía de estudio de la UG. Es una práctica: no reproduce el formato oficial del examen.</p></section></div>
+      ${hist.length ? `<section class="seccion"><h3>Tus últimos simulacros de este bloque</h3><table class="intentos"><thead><tr><th>Fecha</th><th>Aciertos</th><th>Calificación</th><th>Tiempo</th></tr></thead><tbody>
+        ${hist.slice(0, 8).map(i => `<tr><td>${new Date(i.f).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</td><td>${i.a} de ${i.n}</td><td><b>${Math.round(i.a / i.n * 100)}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("")}</tbody></table></section>` : ""}`, `Simulacro · Bloque ${b}`);
+  }
+  async function ugSimEmpezar(b) {
+    const ps = [];
+    for (const m of UGB[b].materias) {
+      const d = await ugDatos(m), n = Math.max(0, parseInt(cuerpo.querySelector(`[data-ugn="${m}"]`)?.value, 10) || 0), lista = [...d.preguntas];
+      for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
+      ps.push(...lista.slice(0, n).map(q => ({ ...q, m, mn: d.nombre })));
+    }
+    if (!ps.length) { alert("Elige al menos una pregunta."); return; }
+    const min = Math.max(5, Math.min(300, parseInt($("ug-min").value, 10) || 60));
+    ugs = { b, ps, resp: {}, inicio: Date.now(), dur: min * 60, fin: null };
+    const N = ps.length;
+    pintar(`<p class="origen ug-avance" style="margin:0 0 14px;font-size:.95rem"></p>` + ps.map((q, k) => `${k === 0 || ps[k - 1].m !== q.m ? `<h3 class="tema-lec">${esc(q.mn)}</h3>` : ""}
+      <article class="revision"><header><span class="num">Pregunta ${k + 1} de ${N}</span></header><div class="cuerpo">${ugEnun(q)}
+        <div class="ops-ug" role="radiogroup">${ugOps(q, (o, l, v) => `<button class="op-ug" role="radio" aria-checked="false" data-ugs="${k}:${l}"><b>${v.toLowerCase()})</b> <span>${o}</span></button>`)}</div></div></article>`).join("")
+      + `<div class="acciones" style="justify-content:space-between;align-items:center"><span class="ug-avance"></span><button class="btn ambar" data-acc="ugsimfin" style="font-size:1.05rem;padding:13px 24px">Entregar el simulacro</button></div>`, `Simulacro · Bloque ${b}`);
+    ugAvance(); ugReloj(); clearInterval(tic); tic = setInterval(ugReloj, 500);
+  }
+  function ugAvance() { const h = Object.keys(ugs.resp).length; cuerpo.querySelectorAll(".ug-avance").forEach(e => e.innerHTML = `<b>${h}</b> de ${ugs.ps.length} respondidas`); }
+  function ugReloj() {
+    if (!ugs || ugs.fin) return;
+    const r = ugs.dur - (Date.now() - ugs.inicio) / 1000;
+    $("aula-reloj").textContent = mmss(r); $("aula-reloj").classList.toggle("poco", r <= 60);
+    if (r <= 0) ugEntregar(true);
+  }
+  function ugEntregar(porTiempo) {
+    if (!ugs || ugs.fin) return;
+    if (!porTiempo) { const f = ugs.ps.length - Object.keys(ugs.resp).length;
+      if (!confirm((f ? `Te falta${f === 1 ? "" : "n"} ${f} por responder. ` : "") + "¿Entregar el simulacro? Ya no podrás cambiar tus respuestas.")) return; }
+    clearInterval(tic); ugs.fin = Math.min(Date.now(), ugs.inicio + ugs.dur * 1000);
+    const N = ugs.ps.length, es = ugs.ps.map((q, k) => !ugs.resp[k] ? "nada" : ugs.resp[k] === q.r ? "ok" : "mal"), ok = es.filter(e => e === "ok").length;
+    const h = leer(UGSH, []); h.unshift({ b: ugs.b, f: ugs.fin, n: N, a: ok, t: Math.round((ugs.fin - ugs.inicio) / 1000) }); guardar(UGSH, h.slice(0, 40));
+    const porM = {}; ugs.ps.forEach((q, k) => { (porM[q.mn] ??= [0, 0])[1]++; if (es[k] === "ok") porM[q.mn][0]++; });
+    pintar(`<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${Math.round(ok / N * 100)}</span><small>/100</small></div>
+        <div><h2>Simulacro del bloque ${ugs.b}</h2><p>${ok} de ${N} correctas${porTiempo ? " · se entregó al terminarse el tiempo" : ""} · tiempo usado ${mmss((ugs.fin - ugs.inicio) / 1000)}</p></div></section>
+      <h3 style="margin-bottom:12px">Rendimiento por materia</h3><div class="por-tema">${Object.entries(porM).map(([t, [a, n]]) => `<div class="fila-tema"><span>${esc(t)}</span><span class="pista"><i style="width:${a / n * 100}%"></i></span><b>${a}/${n}</b></div>`).join("")}</div>
+      <div class="acciones"><button class="btn fuerte" data-acc="ugsim:${ugs.b}">Hacer otro simulacro</button></div>
+      <h3 style="margin-bottom:12px">Solucionario</h3><div class="clave">${ugs.ps.map((q, k) => `<a class="${es[k]}" href="#ugr-${k}"><b>${k + 1}. ${letraVista(q, q.r).toLowerCase()})</b>${es[k] === "ok" ? "✓ correcta" : es[k] === "mal" ? "✗ marcaste " + letraVista(q, ugs.resp[k]).toLowerCase() + ")" : "— en blanco"}</a>`).join("")}</div>
+      ${ugs.ps.map((q, k) => { const e = es[k], tuya = ugs.resp[k];
+        return `<article class="revision ${e}" id="ugr-${k}"><header><span class="num">${k + 1}</span><span class="sello">${{ ok: "✓ Correcta", mal: "✗ Incorrecta", nada: "— En blanco" }[e]}</span><span class="tema" style="margin-left:auto">${esc(q.mn)}</span></header>
+          <div class="cuerpo">${ugEnun(q)}<div class="ops-ug">${ugOps(q, (o, l, v) => `<div class="op-ug${l === q.r ? " bien" : l === tuya ? " mal" : ""}"><b>${v.toLowerCase()})</b> <span>${o}</span></div>`)}</div>
+          <div class="sol-lec"><h4>Solución</h4>${ugSol(q)}</div></div></article>`; }).join("")}`, `Resultado · Bloque ${ugs.b}`);
+  }
+  const ugSeguro = pr => pr.catch(() => pintar(`<h2 class="titulo">Curso en preparación</h2><p class="origen">Este material todavía se está preparando o no se pudo descargar. Revisa tu conexión o vuelve a intentarlo más tarde.</p>
+    <div class="acciones"><button class="btn" id="ug-volver">Volver a mi preparación</button></div>`, "Aula virtual"));
+  function irUG(dest) { ugSeguro(dest.materia ? ugCurso(dest.ug, dest.materia) : ugSimConfig(dest.ug)); }
+
   // ---------- eventos ----------
   cuerpo.addEventListener("click", e => {
     const op = e.target.closest(".opciones.chicas .opcion");
@@ -385,6 +525,16 @@
       v.textContent = bien ? "✓ Correcto." : "✗ No es esa. Inténtalo otra vez.";
       return;
     }
+    if (e.target.id === "ug-volver") { $("aula-salir").click(); return; }
+    const ur = e.target.closest("[data-ugr]");
+    if (ur) { const [m, id, l] = ur.dataset.ugr.split(":"); ugResponder(m, id, l); return; }
+    const ub = e.target.closest("[data-ugborrar]");
+    if (ub) { const [m, id] = ub.dataset.ugborrar.split(":"); ugResponder(m, id, null); return; }
+    const us = e.target.closest("[data-ugs]");
+    if (us && ugs && !ugs.fin) { const [k, l] = us.dataset.ugs.split(":");
+      if (ugs.resp[k] === l) delete ugs.resp[k]; else ugs.resp[k] = l;
+      for (const o of us.parentElement.children) o.setAttribute("aria-checked", String(ugs.resp[k] === o.dataset.ugs.split(":")[1]));
+      ugAvance(); return; }
     const y = e.target.closest("[data-yt]");
     if (y) { y.classList.add("puesto"); y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.yt}?autoplay=1&rel=0" title="Video del ejercicio" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
       if (y.dataset.visto) marcarVisto(y.dataset.visto, true); return; }
@@ -418,6 +568,11 @@
     if (acc === "portada") portada();
     else if (acc === "cap") capitulo(+a);
     else if (acc === "tema") tema(+a, c);
+    else if (acc === "ugc") ugSeguro(ugCurso(+a, c));
+    else if (acc === "ugu") ugSeguro(ugUnidad(+a, c, d));
+    else if (acc === "ugsim") ugSeguro(ugSimConfig(+a));
+    else if (acc === "ugsimir") ugSeguro(ugSimEmpezar(+a));
+    else if (acc === "ugsimfin") ugEntregar(false);
     else if (acc === "lec") leccionCap(+a);
     else if (acc === "centregar") entregarCap(+a);
     else if (acc === "crepetir") { if (confirm("¿Repetir la lección? Se borrarán tus respuestas y tu nota de esta lección.")) { guardarLec(a, null); leccionCap(+a); } }
@@ -432,8 +587,8 @@
     else if (t.dataset.cap) { t.closest("details").querySelectorAll("[data-tema]:not(:disabled)").forEach(i => i.checked = t.checked); disponibles(); }
     else if (t.dataset.tema) disponibles();
   });
-  $("aula-entregar").onclick = () => entregar(false);
-  window.addEventListener("beforeunload", e => { if (lec && !lec.fin) { e.preventDefault(); e.returnValue = ""; } });
+  $("aula-entregar").onclick = () => ugs && !ugs.fin ? ugEntregar(false) : entregar(false);
+  window.addEventListener("beforeunload", e => { if ((lec && !lec.fin) || (ugs && !ugs.fin)) { e.preventDefault(); e.returnValue = ""; } });
 
   // ---------- entrada desde la página principal ----------
   const dlg = $("dlg-codigo");
@@ -443,22 +598,24 @@
     $("codigo-si").disabled = false; $("codigo-si").textContent = "Entrar";
     if (error) { $("codigo-error").textContent = error; $("codigo-error").hidden = false; $("codigo").select(); return false; }
     if (dlg.open) dlg.close();
-    window.SIM.ver("aula"); portada();
+    window.SIM.ver("aula"); destino ? irUG(destino) : portada();
     return true;
   }
+  let destino = null;
   $("form-codigo").addEventListener("submit", e => { e.preventDefault(); const c = $("codigo").value.trim(); if (c) probar(c); });
   $("codigo-no").onclick = () => dlg.close();
   window.AULA = {
-    async entrar() {
-      if (LIBRO) { window.SIM.ver("aula"); portada(); return; }
+    async entrar(dest) {
+      destino = dest && dest.ug ? dest : null;
+      if (LIBRO) { window.SIM.ver("aula"); destino ? irUG(destino) : portada(); return; }
       let previo = null; try { previo = sessionStorage.getItem(SES); } catch {}
       if (previo && await probar(previo)) return;
       $("codigo").value = ""; $("codigo-error").hidden = true; dlg.showModal(); $("codigo").focus();
     },
     /** true si se puede salir (no hay lección en curso o el usuario confirma). */
     salir() {
-      if (lec && !lec.fin && !confirm("¿Estás seguro de salir de la lección? Se perderán tus respuestas.")) return false;
-      lec = null; clearInterval(tic); return true;
+      if (((lec && !lec.fin) || (ugs && !ugs.fin)) && !confirm("¿Estás seguro de salir? Se perderán tus respuestas.")) return false;
+      lec = null; ugs = null; clearInterval(tic); return true;
     },
   };
 })();
