@@ -633,7 +633,7 @@
       ${tarjeta(null, "Simulador de examen de Conocimientos generales", "Preguntas de razonamiento y cultura general como en el examen de ingreso.")}
       ${conMat || me.has("fis") ? tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →") : ""}
       ${conMat ? tarjeta("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Capítulo por capítulo: estudia los ejemplos resueltos, haz la tarea con su solución y rinde una lección de 10 preguntas en 50 minutos para abrir el capítulo siguiente.", "Entrar al curso →", CANDADO) : ""}
-      ${me.has("fis") ? tarjeta(null, "Aula virtual · Curso de Física", "El libro guía de ESPOL (Física, Bolívar Flores) capítulo por capítulo, con los ejercicios resueltos.") : ""}
+      ${me.has("fis") ? tarjeta("aula:fis", "Aula virtual · Curso de Física", "El libro guía de ESPOL (Física, Bolívar Flores) capítulo por capítulo: ejemplos resueltos, tarea con las actividades resueltas y una lección de 10 preguntas en 50 minutos para abrir el capítulo siguiente.", "Entrar al curso →", CANDADO) : ""}
     </div>`;
     const bloques = [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort();
     const ug = bloques.map(b => { const B = UGB[b], para = elegidas().filter(c => c.b === b).map(c => c.n);
@@ -881,7 +881,7 @@
     const b = e.target.closest("[data-ir]");
     if (!b) return;
     const [d, m] = b.dataset.ir.split(":");
-    if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar();
+    if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar({ libro: m || "mat" });
     else if (d === "ug" || d === "ugsim") window.AULA.entrar({ ug: +m, materia: d === "ug" ? b.dataset.ir.split(":")[2] : null });
     else inicio();
   });
@@ -924,7 +924,7 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261208b";</script>
-<script src="aula.js?v=20261208c"></script>
+<script>window.AULA_V = "20261208d";</script>
+<script src="aula.js?v=20261208d"></script>
 </body>
 </html>

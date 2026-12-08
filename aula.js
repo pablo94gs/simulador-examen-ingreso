@@ -1,10 +1,17 @@
-/* Aula interactiva: curso de Fundamentos de Matemáticas (videos por ejercicio, avance y lección por capítulo)
+/* Aula interactiva: cursos de Fundamentos de Matemáticas y de Física (videos por ejercicio, avance y lección por capítulo)
    y simulador de lecciones libre con el banco del libro.
    El contenido (aula/indice.js y aula/<id>.js) está cifrado con AES-GCM; la llave se deriva del código de acceso. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id), cuerpo = $("aula-cuerpo");
-  const LETRAS = "ABCDE", ANCHO = 915, HECHOS = "aula_hechos_v1", HISTL = "aula_lecciones_v1", SES = "aula_codigo_v1";
+  const LETRAS = "ABCDE", ANCHO = 915, SES = "aula_codigo_v1";
+  // Dos cursos con el mismo motor: «mat» (Fundamentos de Matemáticas) y «fis» (Física, Bolívar Flores). Cada uno guarda su avance aparte.
+  const CURSOS = {
+    mat: { tit: "Fundamentos de Matemáticas", indice: "indice", txt: "txt_c", k: ["aula_hechos_v1", "aula_lecciones_v1", "curso_lecciones_v2", "curso_tarea_v1"] },
+    fis: { tit: "Física", indice: "fis_indice", txt: "fis_txt_c", k: ["fis_hechos_v1", "fis_lecciones_v1", "fis_curso_lecciones_v1", "fis_curso_tarea_v1"] },
+  };
+  const LIBROS = {};
+  let CUR = "mat", HECHOS, HISTL, CLEC, CTAR;
   let llave = null, LIBRO = null, lec = null, tic = null, vigia = null;
   const urls = new Map();
   const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
@@ -45,8 +52,9 @@
     let k, datos;
     try { k = await derivar(codigo); datos = await descifrar("indice", k); }
     catch (e) { return e instanceof TypeError ? "No se pudo descargar el aula. Revisa tu conexión e inténtalo de nuevo." : "Código incorrecto."; }
-    llave = k; LIBRO = JSON.parse(new TextDecoder().decode(datos));
-    for (const c of LIBRO) {                       // los ejemplos anteriores al primer tema se agrupan en el primero
+    llave = k; LIBROS.mat = JSON.parse(new TextDecoder().decode(datos));
+    try { LIBROS.fis = JSON.parse(new TextDecoder().decode(await descifrar(CURSOS.fis.indice, k))); } catch { LIBROS.fis = null; }
+    for (const c of [...LIBROS.mat, ...(LIBROS.fis || [])]) {                       // los ejemplos anteriores al primer tema se agrupan en el primero
       const primero = c.secciones[0][0];
       for (const e of c.ejemplos) e.s ??= primero;
       for (const p of c.propuestos) p.s ??= primero;
@@ -55,15 +63,24 @@
     return "";
   }
 
+  function usar(k) {
+    if (!LIBROS[k]) k = "mat";
+    CUR = k; LIBRO = LIBROS[k]; [HECHOS, HISTL, CLEC, CTAR] = CURSOS[k].k;
+  }
+  const TIT = () => CURSOS[CUR].tit;
+  const numEj = (it, n) => String(it.n).includes(".") ? it.n : `${n}.${it.n}`;
+  const etq = p => p.et || `Ejercicio propuesto ${p.n}`;
+
   // ---------- ejercicios escritos (texto + KaTeX), cifrados por capítulo ----------
   const TXT = new Map(), pedidos = new Map();
   function textos(n) {
     const c = cap(n);
     if (!c || !c.txt) return Promise.resolve();
-    if (!pedidos.has(n)) pedidos.set(n, descifrar("txt_c" + n, llave)
+    const clave = CUR + n;
+    if (!pedidos.has(clave)) pedidos.set(clave, descifrar(CURSOS[CUR].txt + n, llave)
       .then(b => { for (const o of JSON.parse(new TextDecoder().decode(b))) TXT.set(o.id, o); })
-      .catch(() => pedidos.delete(n)));
-    return pedidos.get(n);
+      .catch(() => pedidos.delete(clave)));
+    return pedidos.get(clave);
   }
   const formulas = el => window.renderMathInElement?.(el, { throwOnError: false,
     delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }] });
@@ -105,7 +122,7 @@
   const hechos = () => new Set(leer(HECHOS, []));
   const migas = partes => `<nav class="migas">${partes.map(([t, a]) => a ? `<button class="enlace" data-acc="${a}">${esc(t)}</button>` : `<b>${esc(t)}</b>`).join(" › ")}</nav>`;
 
-  // ---------- curso interactivo: Fundamentos de Matemáticas ----------
+  // ---------- curso interactivo (Matemáticas o Física, según CUR) ----------
   // Pedido de Pablo (8-dic-2026). Cada capítulo tiene tres pasos, en orden:
   //   1) Estudio: los ejemplos resueltos de cada tema (con video los que están en AULA_VIDEOS).
   //   2) Tarea: los ejercicios propuestos; el estudiante los resuelve y luego mira la solución.
@@ -113,7 +130,7 @@
   // Las preguntas de la lección salen de los propuestos de opción múltiple (se califican solos); si el capítulo
   // tiene menos de 10, se completa con propuestos que traen respuesta (se resuelven en el cuaderno y el
   // estudiante se autoevalúa). Esos quedan fuera de la tarea para no verlos resueltos antes.
-  const VID = window.AULA_VIDEOS || {}, CLEC = "curso_lecciones_v2", CTAR = "curso_tarea_v1";
+  const VID = window.AULA_VIDEOS || {};
   const PREG_LEC = 10, MIN_LEC = 50, MAX_POOL = 40;
   let clec = null, ctic = null;                  // lección de capítulo en curso (número de capítulo)
   const lecciones = () => leer(CLEC, {});
@@ -163,15 +180,15 @@
         <div class="temas">${av.ej} ejemplos · tarea de ${p.tarea.length} · ${p.pool.length ? `lección de ${PREG_LEC} preguntas` : "lección en preparación"}</div>
         ${barra(av.hechos, av.total, true)}<div class="ir">${!ab ? `Se abre al entregar la lección del capítulo ${c.cap - 1}` : `${nota !== null ? `Lección: ${nota}/100 · ` : ""}${av.hechos ? (av.hechos === av.total ? "Capítulo completo ✓" : "Continuar") : "Empezar"} →`}</div></button>`; }).join("");
     const sig = siguiente(h, L, T);
-    pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Curso</div><h2>Fundamentos de Matemáticas</h2>
-        <p>${LIBRO.length} capítulos. En cada uno: <b>1)</b> estudia los ejemplos resueltos, <b>2)</b> haz la tarea y revisa la solución, <b>3)</b> rinde la lección
+    pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Curso</div><h2>${esc(TIT())}</h2>
+        <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}. En cada uno: <b>1)</b> estudia los ejemplos resueltos, <b>2)</b> haz la tarea y revisa la solución, <b>3)</b> rinde la lección
         (${PREG_LEC} preguntas, ${MIN_LEC} minutos). Al entregar la lección se abre el capítulo siguiente.</p></div>
         ${sig ? `<button class="btn ambar" data-acc="${sig.acc}">${a ? "Continuar donde quedé" : "Empezar el curso"} →</button>` : `<b>¡Curso completo!</b>`}
         <div class="barra-av"><span>Avance del libro</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div></section>
       <section class="seccion" style="margin-top:0"><h3>Capítulos</h3><div class="materias">${tarjetas}</div></section>
       <section class="seccion"><h3>Simulador de lecciones libre</h3>
         <div class="aviso"><span>Arma una lección con ejercicios de opción múltiple al azar del libro: tú eliges los temas, cuántas preguntas y cuánto tiempo.</span>
-        <button class="btn fuerte" data-acc="leccion">Armar una lección</button></div></section>`, "Curso · Fundamentos de Matemáticas");
+        <button class="btn fuerte" data-acc="leccion">Armar una lección</button></div></section>`, `Curso · ${TIT()}`);
   }
   function bloqueado(n) {
     alert(`El capítulo ${n} se abre cuando entregues la lección del capítulo ${n - 1}.`);
@@ -209,7 +226,7 @@
     ? `<button class="marco" data-yt="${esc(VID[it.id])}" data-visto="${it.tipo === "e" ? it.id : ""}" aria-label="Reproducir el video del ${esc(nombre)}"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(VID[it.id])}/hqdefault.jpg" alt=""></button>`
     : `<div class="sin-video"><span>🎬</span><b>Video en preparación</b><small>Aquí estará la explicación paso a paso del ${esc(nombre)}.</small></div>`}</div>`;
   function clase(it, n, h) {
-    const nombre = `Ejemplo ${n}.${it.n}`, con = it.id in VID, t = TXT.get(it.id);
+    const nombre = `Ejemplo ${numEj(it, n)}`, con = it.id in VID, t = TXT.get(it.id);
     let pie = "";
     if (t) pie += verSol(it, "Ver la solución");
     else if (it.hs) pie += `<details class="sol"${con ? "" : " open"}><summary>Ver la solución del libro</summary>${img(it.id + "s", it.hs, "Solución del " + nombre)}</details>`;
@@ -243,7 +260,7 @@
 
   // ---------- tarea del capítulo: resolver, marcar y ver la solución ----------
   function solucionDe(p) {
-    const t = TXT.get(p.id), nombre = "ejercicio " + p.n;
+    const t = TXT.get(p.id), nombre = etq(p).toLowerCase();
     let s = "";
     if (p.r) s += `<p class="resp-final"><b>Respuesta correcta:</b> ${p.r.toLowerCase()})</p>`;
     if (t) s += cuerpoSol(t);
@@ -259,7 +276,7 @@
     let num = 0;
     const porTema = c.secciones.map(([k, t]) => [k, t, p.tarea.filter(x => x.s === k)]).filter(x => x[2].length);
     const hoja = porTema.map(([k, t, lista]) => `<h3 class="tema-lec">${k} ${esc(t)}</h3>` + lista.map(x => { num++;
-      const nombre = `Ejercicio propuesto ${x.n}`;
+      const nombre = etq(x);
       return `<article class="revision clase${T.has(x.id) ? " visto" : ""}" id="ta-${x.id}"><header><span class="num">Tarea ${num}</span><span class="tema">${nombre}</span>
           <label class="hecho"><input type="checkbox" data-tarea="${x.id}"${T.has(x.id) ? " checked" : ""}> Ya lo resolví</label></header>
         <div class="cuerpo">${enunciado(x, nombre)}
@@ -341,10 +358,10 @@
       const sello = p.r ? { ok: "✓ Correcta", mal: "✗ Incorrecta", nada: "— En blanco" }[e] : { ok: "✓ Me salió bien", mal: "✗ No me salió", nada: "Compara con la solución" }[e];
       const sol = solucionDe(p);
       return `<article class="revision ${e}" id="cl-${p.id}"><header><span class="num">${k + 1}</span><span class="sello">${sello}</span>
-          ${p.r ? `<span>${e === "mal" ? `Marcaste <b>${tuya.toLowerCase()})</b> · ` : ""}Respuesta correcta: <b>${p.r.toLowerCase()})</b></span>` : ""}<span class="tema" style="margin-left:auto">Ejercicio propuesto ${p.n}</span></header>
+          ${p.r ? `<span>${e === "mal" ? `Marcaste <b>${tuya.toLowerCase()})</b> · ` : ""}Respuesta correcta: <b>${p.r.toLowerCase()})</b></span>` : ""}<span class="tema" style="margin-left:auto">${esc(etq(p))}</span></header>
         <div class="cuerpo">${enunciado(p, "Pregunta " + (k + 1))}
           ${p.r ? `<div class="letras">${[...LETRAS.slice(0, p.o || 5)].map(x => `<span class="${x === p.r ? "correcta" : x === tuya ? "tuya-mal" : ""}">${x.toLowerCase()})</span>`).join("")}</div>` : ""}
-          ${sol ? `<div class="sol-lec"><h4>Solución</h4>${videoDe(p, "ejercicio " + p.n)}${sol}</div>` : ""}
+          ${sol ? `<div class="sol-lec"><h4>Solución</h4>${videoDe(p, etq(p).toLowerCase())}${sol}</div>` : ""}
           ${p.r ? "" : `<div class="autoeval"><span>¿Tu resultado coincide con la solución?</span>
             <button class="btn chico verde" data-auto="${n}:${p.id}:1" aria-pressed="${l.auto?.[p.id] === 1}">✓ Me salió bien</button>
             <button class="btn chico roja" data-auto="${n}:${p.id}:0" aria-pressed="${l.auto?.[p.id] === 0}">✗ No me salió</button></div>`}</div></article>`; }).join("");
@@ -420,7 +437,7 @@
   }
 
   // ---------- lección en curso: todas las preguntas en una sola hoja ----------
-  const nombreDe = p => `Capítulo ${p.cap} · ejercicio ${p.n}`;
+  const nombreDe = p => `Capítulo ${p.cap} · ${etq(p).toLowerCase()}`;
   const temaDe = p => { const s = cap(p.cap).secciones.find(x => x[0] === p.s); return s ? `${s[0]} ${s[1]}` : ""; };
   const restante = () => lec.dur - (Date.now() - lec.inicio) / 1000;
   function reloj() {
@@ -490,7 +507,7 @@
   const FIJAS = /anteriores|ambas|todas las|ninguna de|\b[a-e]\s*y\s*[a-e]\b|^\s*[a-e1-5]\s*[\)\.]?\s*$/i;
   function ugOrden(q) {
     const idx = q.ops.map((_, i) => i);
-    if (q.ops.some(o => FIJAS.test(o.replace(/<[^>]+>/g, "")))) return idx;
+    if (q.fija || q.ops.some(o => FIJAS.test(o.replace(/<[^>]+>/g, "")))) return idx;   // fija: preguntas de APOL, su solución nombra las letras
     let h = 2166136261; for (const ch of q.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     for (let i = idx.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     return idx;
@@ -702,16 +719,16 @@
     $("codigo-si").disabled = false; $("codigo-si").textContent = "Entrar";
     if (error) { $("codigo-error").textContent = error; $("codigo-error").hidden = false; $("codigo").select(); return false; }
     if (dlg.open) dlg.close();
-    window.SIM.ver("aula"); destino ? irUG(destino) : portada();
+    usar(quiero); window.SIM.ver("aula"); destino ? irUG(destino) : portada();
     return true;
   }
-  let destino = null;
+  let destino = null, quiero = "mat";
   $("form-codigo").addEventListener("submit", e => { e.preventDefault(); const c = $("codigo").value.trim(); if (c) probar(c); });
   $("codigo-no").onclick = () => dlg.close();
   window.AULA = {
     async entrar(dest) {
-      destino = dest && dest.ug ? dest : null;
-      if (LIBRO) { window.SIM.ver("aula"); destino ? irUG(destino) : portada(); return; }
+      destino = dest && dest.ug ? dest : null; quiero = dest?.libro || "mat";
+      if (LIBRO) { usar(quiero); window.SIM.ver("aula"); destino ? irUG(destino) : portada(); return; }
       let previo = null; try { previo = sessionStorage.getItem(SES); } catch {}
       if (previo && await probar(previo)) return;
       $("codigo").value = ""; $("codigo-error").hidden = true; dlg.showModal(); $("codigo").focus();
