@@ -1,6 +1,8 @@
 /* Universidades, bloques de conocimiento y carreras de la página principal.
    Carreras de la Universidad de Guayaquil: las de las portadas de sus 6 guías de estudio (bloques de conocimiento).
-   Carreras de ESPOL: lista general, por verificar con la oferta oficial.
+   Carreras de ESPOL: las de su página oficial «Programa Curricular 2P 2026» (revisada el 8-dic-2026), con las
+   materias del examen de cada una en «me» (fis Física, mat Matemáticas, qui Química, matb Matemática básica,
+   arte Ciencia para arte).
    u: universidades que la ofrecen · b: bloque de la UG · p: perfil de intereses para el test de orientación
    (R realista, I investigador, A artístico, S social, E emprendedor, C convencional; la primera letra pesa más).
    Si un estudiante elige las dos universidades, solo ve las carreras que tienen las dos. */
@@ -25,22 +27,22 @@ window.UG_MATERIAS = {
 
 window.CARRERAS = [
   // ---------- en las dos universidades ----------
-  { id: "civil", n: "Ingeniería Civil", u: ["espol", "ug"], b: 1, p: "RIC" },
-  { id: "industrial", n: "Ingeniería Industrial", u: ["espol", "ug"], b: 1, p: "ECR" },
-  { id: "mecatronica", n: "Mecatrónica", u: ["espol", "ug"], b: 1, p: "RIA" },
-  { id: "telematica", n: "Telemática", u: ["espol", "ug"], b: 1, p: "IRC" },
-  { id: "datos", n: "Ciencia de Datos e Inteligencia Artificial", u: ["espol", "ug"], b: 1, p: "ICR" },
-  { id: "quimica", n: "Ingeniería Química", u: ["espol", "ug"], b: 2, p: "IRC" },
-  { id: "alimentos", n: "Alimentos", u: ["espol", "ug"], b: 2, p: "IRS" },
-  { id: "biologia", n: "Biología", u: ["espol", "ug"], b: 2, p: "IRS" },
-  { id: "geologia", n: "Geología", u: ["espol", "ug"], b: 2, p: "RIC" },
-  { id: "grafico", n: "Diseño Gráfico", u: ["espol", "ug"], b: 3, p: "AEC" },
-  { id: "economia", n: "Economía", u: ["espol", "ug"], b: 5, p: "ICE" },
-  { id: "administracion", n: "Administración de Empresas", u: ["espol", "ug"], b: 5, p: "ECS" },
-  { id: "auditoria", n: "Contabilidad y Auditoría", u: ["espol", "ug"], b: 5, p: "CEI" },
-  { id: "turismo", n: "Turismo", u: ["espol", "ug"], b: 5, p: "SEA" },
-  { id: "negocios", n: "Negocios Internacionales", u: ["espol", "ug"], b: 5, p: "ESC" },
-  { id: "nutricion", n: "Nutrición y Dietética", u: ["espol", "ug"], b: 6, p: "SIR" },
+  { id: "civil", n: "Ingeniería Civil", u: ["espol", "ug"], b: 1, p: "RIC", me: ["mat", "fis"] },
+  { id: "industrial", n: "Ingeniería Industrial", u: ["espol", "ug"], b: 1, p: "ECR", me: ["mat", "fis"] },
+  { id: "mecatronica", n: "Mecatrónica", u: ["espol", "ug"], b: 1, p: "RIA", me: ["mat", "fis"] },
+  { id: "telematica", n: "Telemática", u: ["espol", "ug"], b: 1, p: "IRC", me: ["mat", "fis"] },
+  { id: "datos", n: "Ciencia de Datos e Inteligencia Artificial", u: ["espol", "ug"], b: 1, p: "ICR", me: ["mat"] },
+  { id: "quimica", n: "Ingeniería Química", u: ["espol", "ug"], b: 2, p: "IRC", me: ["mat", "fis", "qui"] },
+  { id: "alimentos", n: "Alimentos", u: ["espol", "ug"], b: 2, p: "IRS", me: ["mat", "fis"] },
+  { id: "biologia", n: "Biología", u: ["espol", "ug"], b: 2, p: "IRS", me: ["mat"] },
+  { id: "geologia", n: "Geología", u: ["espol", "ug"], b: 2, p: "RIC", me: ["mat", "fis"] },
+  { id: "grafico", n: "Diseño Gráfico", u: ["espol", "ug"], b: 3, p: "AEC", me: ["arte"] },
+  { id: "economia", n: "Economía", u: ["espol", "ug"], b: 5, p: "ICE", me: ["mat"] },
+  { id: "administracion", n: "Administración de Empresas", u: ["espol", "ug"], b: 5, p: "ECS", me: ["mat"] },
+  { id: "auditoria", n: "Contabilidad y Auditoría", u: ["ug"], b: 5, p: "CEI" },
+  { id: "turismo", n: "Turismo", u: ["espol", "ug"], b: 5, p: "SEA", me: ["matb"] },
+  { id: "negocios", n: "Negocios Internacionales", u: ["ug"], b: 5, p: "ESC" },
+  { id: "nutricion", n: "Nutrición y Dietética", u: ["espol", "ug"], b: 6, p: "SIR", me: ["matb", "qui"] },
   // ---------- solo Universidad de Guayaquil ----------
   { id: "arquitectura", n: "Arquitectura", u: ["ug"], b: 1, p: "ARI" },
   { id: "sistemas", n: "Sistemas de Información", u: ["ug"], b: 1, p: "ICE" },
@@ -87,24 +89,26 @@ window.CARRERAS = [
   { id: "ocupacional", n: "Terapia Ocupacional", u: ["ug"], b: 6, p: "SRA" },
   { id: "respiratoria", n: "Terapia Respiratoria", u: ["ug"], b: 6, p: "SRI" },
   // ---------- solo ESPOL ----------
-  { id: "computacion", n: "Computación", u: ["espol"], p: "IRC" },
-  { id: "telecom", n: "Telecomunicaciones", u: ["espol"], p: "RIC" },
-  { id: "electricidad", n: "Electricidad", u: ["espol"], p: "RIC" },
-  { id: "electronica", n: "Electrónica y Automatización", u: ["espol"], p: "RIC" },
-  { id: "mecanica", n: "Ingeniería Mecánica", u: ["espol"], p: "RIC" },
-  { id: "materiales", n: "Ingeniería en Materiales", u: ["espol"], p: "IRC" },
-  { id: "naval", n: "Ingeniería Naval", u: ["espol"], p: "RIC" },
-  { id: "petroleos", n: "Petróleos", u: ["espol"], p: "RIE" },
-  { id: "minas", n: "Minas", u: ["espol"], p: "RIC" },
-  { id: "logistica", n: "Logística y Transporte", u: ["espol"], p: "CER" },
-  { id: "matematica", n: "Matemática", u: ["espol"], p: "ICA" },
-  { id: "estadistica", n: "Estadística", u: ["espol"], p: "ICE" },
-  { id: "oceanografia", n: "Oceanografía", u: ["espol"], p: "IRS" },
-  { id: "acuicultura", n: "Acuicultura", u: ["espol"], p: "RIE" },
-  { id: "agricola", n: "Ingeniería Agrícola y Biológica", u: ["espol"], p: "RIS" },
-  { id: "productos", n: "Diseño de Productos", u: ["espol"], p: "ARE" },
-  { id: "audiovisual", n: "Producción para Medios de Comunicación", u: ["espol"], p: "AES" },
-  { id: "arqueologia", n: "Arqueología", u: ["espol"], p: "IAR" },
+  { id: "computacion", n: "Computación", u: ["espol"], p: "IRC", me: ["mat", "fis"] },
+  { id: "telecom", n: "Telecomunicaciones", u: ["espol"], p: "RIC", me: ["mat", "fis"] },
+  { id: "electricidad", n: "Electricidad", u: ["espol"], p: "RIC", me: ["mat", "fis"] },
+  { id: "electronica", n: "Electrónica y Automatización", u: ["espol"], p: "RIC", me: ["mat", "fis"] },
+  { id: "mecanica", n: "Ingeniería Mecánica", u: ["espol"], p: "RIC", me: ["mat", "fis"] },
+  { id: "materiales", n: "Ingeniería en Materiales", u: ["espol"], p: "IRC", me: ["mat", "fis"] },
+  { id: "naval", n: "Ingeniería Naval", u: ["espol"], p: "RIC", me: ["mat", "fis"] },
+  { id: "petroleos", n: "Petróleos", u: ["espol"], p: "RIE", me: ["mat", "fis"] },
+  { id: "minas", n: "Minas", u: ["espol"], p: "RIC", me: ["mat", "fis"] },
+  { id: "logistica", n: "Logística y Transporte", u: ["espol"], p: "CER", me: ["mat", "fis"] },
+  { id: "matematica", n: "Matemática", u: ["espol"], p: "ICA", me: ["mat", "fis"] },
+  { id: "estadistica", n: "Estadística", u: ["espol"], p: "ICE", me: ["mat"] },
+  { id: "oceanografia", n: "Oceanografía", u: ["espol"], p: "IRS", me: ["mat", "fis"] },
+  { id: "acuicultura", n: "Acuicultura", u: ["espol"], p: "RIE", me: ["mat", "fis"] },
+  { id: "agricola", n: "Ingeniería Agrícola y Biológica", u: ["espol"], p: "RIS", me: ["mat"] },
+  { id: "productos", n: "Diseño de Productos", u: ["espol"], p: "ARE", me: ["arte"] },
+  { id: "audiovisual", n: "Producción para Medios de Comunicación", u: ["espol"], p: "AES", me: ["arte"] },
+  { id: "arqueologia", n: "Arqueología", u: ["espol"], p: "IAR", me: ["matb"] },
+  { id: "auditoriaespol", n: "Auditoría y Control de Gestión", u: ["espol"], p: "CEI", me: ["mat"] },
+  { id: "animacion", n: "Animación Digital y Videojuegos", u: ["espol"], p: "AIR", me: ["arte"] },
 ];
 
 /* Áreas para agrupar el menú de carreras. */
@@ -112,7 +116,14 @@ window.AREAS = {
   1: "Ciencia, tecnología e ingeniería", 2: "Bioindustria y recursos naturales", 3: "Diseño y creatividad",
   4: "Ciencias sociales, educación y cultura", 5: "Negocios y economía", 6: "Salud",
 };
+window.ESPOL_MATERIAS = {
+  mat: { n: "Matemáticas", pdf: "https://www.espol.edu.ec/es/admision/sites/default/files/2024-05/programa_matematicas.pdf" },
+  fis: { n: "Física", pdf: "https://www.espol.edu.ec/es/admision/sites/default/files/2024-05/programa_fisica.pdf" },
+  qui: { n: "Química", pdf: "https://www.espol.edu.ec/es/admision/sites/default/files/2024-05/programa_quimica.pdf" },
+  matb: { n: "Matemática básica", pdf: "https://www.espol.edu.ec/es/admision/sites/default/files/2024-05/programa_mat_basica.pdf" },
+  arte: { n: "Ciencia para arte", pdf: "https://www.espol.edu.ec/es/admision/sites/default/files/2024-05/programa_ciencia_para_arte.pdf" },
+};
 window.AREA_ESPOL = {
   computacion: 1, telecom: 1, electricidad: 1, electronica: 1, mecanica: 1, materiales: 1, naval: 1, petroleos: 1, minas: 1, logistica: 5,
-  matematica: 1, estadistica: 1, oceanografia: 2, acuicultura: 2, agricola: 2, productos: 3, audiovisual: 3, arqueologia: 4,
+  matematica: 1, estadistica: 1, oceanografia: 2, acuicultura: 2, agricola: 2, productos: 3, audiovisual: 3, arqueologia: 4, auditoriaespol: 5, animacion: 3,
 };
