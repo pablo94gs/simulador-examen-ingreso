@@ -310,6 +310,22 @@
     .reloj { font-size: 1.1rem; padding: 6px 10px; } #btn-entregar { padding: 10px 12px; }
     .fila-tema { grid-template-columns: 1fr 44px; } .fila-tema .pista { grid-column: 1 / -1; order: 3; }
   }
+  /* Conocimientos generales */
+  .cg-enun { font-size: 1.05rem; line-height: 1.6; } .cg-enun svg { max-width: 100%; height: auto; display: block; margin: 10px auto; }
+  .cg-ops { display: grid; gap: 10px; margin-top: 18px; }
+  .cg-op { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; text-align: left; border: 2px solid var(--linea); background: var(--papel); border-radius: 12px; padding: 10px 14px; font: inherit; color: inherit; }
+  button.cg-op:hover { border-color: var(--azul2); }
+  .cg-op[aria-checked="true"] { background: #DCE9F8; border-color: var(--azul); }
+  .cg-op .l { font-weight: 800; color: var(--azul); }
+  .cg-op .c p { margin: 0; }
+  .cg-ops.fig { grid-template-columns: repeat(5, 1fr); }
+  .cg-ops.fig .cg-op { grid-template-columns: 1fr; justify-items: center; padding: 8px; }
+  .cg-ops.fig .cg-op svg { width: 100%; max-width: 90px; height: auto; }
+  .cg-op.correcta { background: var(--verde-f); border-color: var(--verde); } .cg-op.tuya-mal { background: var(--rojo-f); border-color: var(--rojo); }
+  .cg-sec { font-size: .8rem; font-weight: 700; color: var(--suave); margin: 10px 0 6px; } .cg-sec:first-child { margin-top: 0; }
+  .cg-temas { margin: 0 0 6px 16px; font-size: .9rem; }
+  @media (max-width: 860px) { .examen.cg .mapa { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 5px; } .examen.cg .mapa button { font-size: .8rem; } }
+  @media (max-width: 640px) { .cg-ops.fig { grid-template-columns: repeat(3, 1fr); } }
   @media print { .barra, .acciones, .lado { display: none; } }
 </style>
 <link rel="stylesheet" href="katex/katex.min.css">
@@ -428,6 +444,13 @@
   <div class="barra"><div class="ancho"><button class="btn salir" id="aula-salir">← <span class="largo">Página principal</span><span class="corto">Inicio</span></button><div class="tit" id="aula-tit">Aula virtual</div>
     <div class="reloj" id="aula-reloj" role="timer" aria-label="Tiempo restante" hidden></div><button class="btn ambar" id="aula-entregar" hidden>Entregar</button></div></div>
   <div class="ancho pagina" id="aula-cuerpo"></div>
+</div>
+
+<div id="vista-cg" hidden>
+  <div class="barra"><div class="ancho"><button class="btn salir" id="cg-salir">← <span class="largo">Página principal</span><span class="corto">Inicio</span></button><div class="tit" id="cg-tit">Conocimientos generales</div>
+    <div class="reloj" id="cg-reloj" role="timer" aria-label="Tiempo restante" hidden></div><button class="btn ambar" id="cg-entregar" hidden>Entregar</button></div>
+    <div class="progreso"><i id="cg-progreso"></i></div></div>
+  <div class="ancho pagina" id="cg-cuerpo"></div>
 </div>
 
 <!-- ============ EXAMEN ============ -->
@@ -552,7 +575,7 @@
 
   // ---------- vistas ----------
   function ver(v) {
-    for (const n of ["inicio", "carrera", "test", "instr", "examen", "resultado", "pasados", "aula"]) $("vista-" + n).hidden = n !== v;
+    for (const n of ["inicio", "carrera", "test", "instr", "examen", "resultado", "pasados", "aula", "cg"]) $("vista-" + n).hidden = n !== v;
     window.scrollTo(0, 0);
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -630,7 +653,7 @@
       ${me.has("fis") ? tarjeta("sim:fisica", "Simulador de examen de Física", "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →") : ""}
       ${me.has("qui") ? tarjeta(null, "Simulador de examen de Química", "Preguntas del temario oficial de Química de ESPOL.") : ""}
       ${me.has("arte") ? tarjeta(null, "Curso de Ciencia para arte", "El temario oficial de Ciencia para arte de ESPOL, con ejercicios resueltos.") : ""}
-      ${tarjeta(null, "Simulador de examen de Conocimientos generales", "Preguntas de razonamiento y cultura general como en el examen de ingreso.")}
+      ${tarjeta("cg", "Simulador de examen de Conocimientos generales", "100 preguntas en 1 hora: razonamiento abstracto, lenguaje y razonamiento lógico, con la solución de cada pregunta al entregar.", "Ver las instrucciones →")}
       ${conMat || me.has("fis") ? tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →") : ""}
       ${conMat ? tarjeta("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Capítulo por capítulo: estudia los ejemplos resueltos, haz la tarea con su solución y rinde una lección de 10 preguntas en 50 minutos para abrir el capítulo siguiente.", "Entrar al curso →", CANDADO) : ""}
       ${me.has("fis") ? tarjeta("aula:fis", "Aula virtual · Curso de Física", "El libro guía de ESPOL (Física, Bolívar Flores) capítulo por capítulo: ejemplos resueltos, tarea con las actividades resueltas y una lección de 10 preguntas en 50 minutos para abrir el capítulo siguiente.", "Entrar al curso →", CANDADO) : ""}
@@ -876,12 +899,12 @@
   };
 
   // ---------- eventos ----------
-  window.SIM = { ver };
+  window.SIM = { ver, inicio: () => inicio() };
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-ir]");
     if (!b) return;
     const [d, m] = b.dataset.ir.split(":");
-    if (d === "sim") instrucciones(m); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar({ libro: m || "mat" });
+    if (d === "sim") instrucciones(m); else if (d === "cg") window.CGSIM.abrir(); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar({ libro: m || "mat" });
     else if (d === "ug" || d === "ugsim") window.AULA.entrar({ ug: +m, materia: d === "ug" ? b.dataset.ir.split(":")[2] : null });
     else inicio();
   });
@@ -926,5 +949,7 @@
 <script src="katex/auto-render.min.js"></script>
 <script>window.AULA_V = "20261209";</script>
 <script src="aula.js?v=20261209"></script>
+<script src="generales.js?v=20261209"></script>
+<script src="cg.js?v=20261209"></script>
 </body>
 </html>
