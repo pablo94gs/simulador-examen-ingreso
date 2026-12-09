@@ -141,7 +141,7 @@
     if (c._plan) return c._plan;
     const temas = c.secciones.map(([k, t]) => ({ k, t, items: c.ejemplos.filter(x => x.s === k).map(x => ({ ...x, tipo: "e" })) }));
     let pool = repartir(c.propuestos.filter(p => p.r), MAX_POOL);
-    if (pool.length < PREG_LEC) pool = pool.concat(repartir(c.propuestos.filter(p => !p.r && p.hr), PREG_LEC - pool.length));
+    if (pool.length < PREG_LEC) pool = pool.concat(repartir(c.propuestos.filter(p => !p.r && (p.hr || p.cu)), PREG_LEC - pool.length));
     const enLec = new Set(pool.map(p => p.id));
     const tarea = c.propuestos.filter(p => !enLec.has(p.id)).map(x => ({ ...x, tipo: "p" }));
     return (c._plan = { temas, tarea, pool: pool.map(x => ({ ...x, cap: n })) });
