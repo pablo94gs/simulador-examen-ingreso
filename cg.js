@@ -139,7 +139,7 @@
   function cerrar() {
     parar(); guardar(CLAVE, ex);
     const ok = ex.ids.filter((id, i) => ex.resp[i] === item(id).r).length, h = leer(HIST, []);
-    h.unshift({ f: ex.fin, a: Math.round(ok / N() * 100), t: Math.round((ex.fin - ex.inicio) / 1000) }); guardar(HIST, h.slice(0, 30));
+    h.unshift({ f: ex.fin, a: Math.round(ok / N() * 100), t: Math.round((ex.fin - ex.inicio) / 1000) }); guardar(HIST, h.slice(0, 300));
   }
 
   // ---------- resultado ----------

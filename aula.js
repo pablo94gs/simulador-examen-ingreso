@@ -123,21 +123,27 @@
   const migas = partes => `<nav class="migas">${partes.map(([t, a]) => a ? `<button class="enlace" data-acc="${a}">${esc(t)}</button>` : `<b>${esc(t)}</b>`).join(" › ")}</nav>`;
 
   // ---------- curso interactivo (Matemáticas o Física, según CUR) ----------
-  // Pedido de Pablo (9-dic-2026). Todos los capítulos están abiertos: en la portada se resalta el capítulo en curso
-  // y los demás se ven apagados. Cada capítulo tiene cuatro pasos:
-  //   1) Ejemplos resueltos de cada tema (con video los que están en AULA_VIDEOS).
-  //   2) Ejercicios resueltos: casi todos los propuestos, con su solución a la vista.
-  //   3) Tarea: 15 ejercicios. El estudiante sube su desarrollo (JPG o PDF) como respaldo y marca la respuesta final
+  // Pedido de Pablo (9 y 10-dic-2026). Todos los capítulos están abiertos: en la portada se resalta el capítulo en curso
+  // y los demás se ven apagados. Cada capítulo tiene tres pasos:
+  //   1) Estudio: cada tema se recorre UN ejercicio por pantalla (primero los ejemplos, luego los ejercicios resueltos). El
+  //      siguiente se abre al completar el actual, y queda registro (fecha, tiempo, video visto, respuesta):
+  //        · con video: ver al menos el 85 % del video (adelantarlo no cuenta);
+  //        · ejercicio con clave: marcar la respuesta; recién ahí se muestra la solución;
+  //        · los demás: tener la solución en pantalla un tiempo mínimo de lectura.
+  //   2) Tarea: 15 ejercicios. El estudiante sube su desarrollo (JPG o PDF) como respaldo y marca la respuesta final
   //      de cada uno; el sistema la compara con la clave y pone la nota. Los de opción múltiple del libro se marcan con
   //      su letra; los que tienen respuesta final escrita (rf) se eligen entre 5 opciones: la correcta y 4 respuestas
   //      de otros ejercicios del mismo capítulo.
-  //   4) Lección: 10 preguntas al azar, 50 minutos (opción múltiple; si faltan, ejercicios de cuaderno con autoevaluación).
+  //   3) Lección: 10 preguntas al azar, 50 minutos (opción múltiple; si faltan, ejercicios de cuaderno con autoevaluación).
+  // Las notas (tarea y lección) y el resumen de avance los lee el módulo de calificaciones (notas.js).
   const VID = window.AULA_VIDEOS || {};
   const PREG_LEC = 10, MIN_LEC = 50, MAX_POOL = 40, PREG_TAR = 15, MAX_MB = 20;
   let clec = null, ctic = null;                  // lección de capítulo en curso (número de capítulo)
   const lecciones = () => leer(CLEC, {});
   const tareaHecha = () => new Set(leer(CTAR, []));          // ejercicios resueltos que el estudiante marcó como estudiados
   const tareas = () => leer(CTAR + "_15", {});               // tarea calificable de cada capítulo
+  // Registro de estudio por ejercicio: { n: capítulo, f: fecha, s: segundos, v: % del video, c: 1/0 acertó al primer intento }
+  const registro = () => leer(CTAR + "_reg", {});
   const guardarTar = (n, t) => { const T = tareas(); if (t) T[n] = t; else delete T[n]; guardar(CTAR + "_15", T); };
   const repartir = (lista, k) => lista.length <= k ? lista.slice() : Array.from({ length: k }, (_, i) => lista[Math.floor(i * lista.length / k)]);
   function plan(n) {
@@ -154,6 +160,7 @@
     if (pool.length < PREG_LEC) pool = pool.concat(repartir(c.propuestos.filter(p => !p.r && !enTar.has(p.id) && (p.hr || p.cu || p.rf)), PREG_LEC - pool.length));
     const enLec = new Set(pool.map(p => p.id));
     const resueltos = c.propuestos.filter(p => !enTar.has(p.id) && !enLec.has(p.id)).map(x => ({ ...x, tipo: "p" }));
+    for (const t of temas) t.pasos = [...t.items, ...resueltos.filter(x => x.s === t.k || (t === temas[0] && !temas.some(y => y.k === x.s)))];
     return (c._plan = { temas, resueltos, tarea: tarea.map(x => ({ ...x, tipo: "p" })), pool: pool.map(x => ({ ...x, cap: n })) });
   }
   /** Avance de un capítulo: ejemplos vistos + ejercicios resueltos estudiados + la tarea entregada + la lección. */
@@ -170,8 +177,7 @@
   /** Primer paso pendiente de un capítulo, o null si está completo. */
   function pendienteDe(n, h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas()) {
     const p = plan(n);
-    for (const t of p.temas) if (t.items.some(x => !h.has(x.id))) return `tema:${n}:${t.k}`;
-    if (p.resueltos.some(x => !T.has(x.id))) return `res:${n}`;
+    for (const t of p.temas) if (t.pasos.some(x => !(x.tipo === "e" ? h : T).has(x.id))) return `tema:${n}:${t.k}`;
     if (p.tarea.length && !TT[n]?.fin) return `tarea:${n}`;
     if (p.pool.length && !L[n]?.fin) return `lec:${n}`;
     return null;
@@ -185,11 +191,25 @@
     return c ? c.cap : null;
   }
   const entrar = n => guardar(ULT(), n);
-  function parar() { clec = null; clearInterval(ctic); }
+  /** Deja listo para el módulo de calificaciones el avance de cada capítulo y la nota de las lecciones entregadas. */
+  function resumir() {
+    const h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas(), R = registro(), A = leer("curso_avance_v1", {});
+    let cambio = false;
+    for (const [n, l] of Object.entries(L)) if (l?.fin && cap(+n)) {
+      const ps = preguntasDe(+n, l), nota = notaLec(+n, L), pend = ps.filter(p => !p.r && l.auto?.[p.id] === undefined).length;
+      if (l.nota !== nota || (l.pend || 0) !== pend) { l.nota = nota; l.pend = pend; cambio = true; }
+    }
+    if (cambio) guardar(CLEC, L);
+    A[CUR] = Object.fromEntries(LIBRO.map(c => { const av = avanceCap(c.cap, h, L, T, TT), r = Object.values(R).filter(x => x.n === c.cap);
+      return [c.cap, { a: av.hechos, b: av.total, e: av.vistos + av.res, te: av.ej + av.nres, s: r.reduce((x, y) => x + (y.s || 0), 0), ok: r.filter(x => x.c === 1).length, pr: r.filter(x => x.c !== undefined).length }]; }));
+    guardar("curso_avance_v1", A);
+  }
+  function parar() { clec = null; clearInterval(ctic); soltarPaso(); }
 
   function portada() {
     lec = null; clearInterval(tic); parar();
     const h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas(), act = actual(h, L, T, TT);
+    resumir();
     let a = 0, b = 0;
     const tarjetas = LIBRO.map(c => {
       const av = avanceCap(c.cap, h, L, T, TT), p = plan(c.cap), nota = notaLec(c.cap, L), nt = notaTar(c.cap, TT), es = c.cap === act;
@@ -200,11 +220,14 @@
         ${barra(av.hechos, av.total, true)}<div class="ir">${notas ? notas + " · " : ""}${av.hechos ? (av.hechos === av.total ? "Capítulo completo ✓" : "Continuar") : "Empezar"} →</div></button>`; }).join("");
     const sig = act ? pendienteDe(act, h, L, T, TT) : null;
     pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Curso</div><h2>${esc(TIT())}</h2>
-        <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}, todos abiertos. En cada uno: <b>1)</b> estudia los ejemplos resueltos, <b>2)</b> repasa los ejercicios resueltos,
-        <b>3)</b> haz la tarea de ${PREG_TAR} ejercicios (subes tu desarrollo en foto o PDF y marcas la respuesta final) y <b>4)</b> rinde la lección (${PREG_LEC} preguntas, ${MIN_LEC} minutos).</p></div>
+        <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}, todos abiertos. En cada uno: <b>1)</b> estudia los temas ejercicio por ejercicio (cada uno abre el siguiente),
+        <b>2)</b> haz la tarea de ${PREG_TAR} ejercicios (subes tu desarrollo en foto o PDF y marcas la respuesta final) y <b>3)</b> rinde la lección (${PREG_LEC} preguntas, ${MIN_LEC} minutos).</p></div>
         ${sig ? `<button class="btn ambar" data-acc="${sig}">${a ? `Continuar con el capítulo ${act}` : "Empezar el curso"} →</button>` : `<b>¡Curso completo!</b>`}
         <div class="barra-av"><span>Avance del libro</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div></section>
       <section class="seccion" style="margin-top:0"><h3>Capítulos</h3><div class="materias">${tarjetas}</div></section>
+      <section class="seccion"><h3>Mis calificaciones</h3>
+        <div class="aviso"><span>Tus notas de tareas y lecciones por capítulo, las de los simuladores y tu promedio.</span>
+        <button class="btn fuerte" data-ir="notas">Ver mis calificaciones</button></div></section>
       <section class="seccion"><h3>Simulador de lecciones libre</h3>
         <div class="aviso"><span>Arma una lección con ejercicios de opción múltiple al azar del libro: tú eliges los temas, cuántas preguntas y cuánto tiempo.</span>
         <button class="btn fuerte" data-acc="leccion">Armar una lección</button></div></section>`, `Curso · ${TIT()}`);
@@ -214,109 +237,157 @@
     parar(); entrar(n);
     const c = cap(n), h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas(), p = plan(n), av = avanceCap(n, h, L, T, TT), nota = notaLec(n, L);
     const filas = p.temas.map(t => {
-      const ok = t.items.filter(x => h.has(x.id)).length, nv = t.items.filter(x => x.id in VID).length;
+      const N = t.pasos.length, ok = t.pasos.filter(x => listo(x, h, T)).length, nv = t.pasos.filter(x => VID[x.id]).length, nr = N - t.items.length;
       return `<button class="fila-tema2" data-acc="tema:${n}:${t.k}"><b>${t.k}</b><span>${esc(t.t)}</span>
-        <small>${t.items.length} ejemplo${t.items.length === 1 ? "" : "s"}${nv ? ` · ${nv} con video` : ""}${t.items.length ? ` · ${ok === t.items.length ? "completo ✓" : `${ok} de ${t.items.length} vistos`}` : ""}</small></button>`; }).join("");
-    const estudio = av.vistos === av.ej, resOk = av.res === av.nres, sig = pendienteDe(n, h, L, T, TT);
+        <small>${t.items.length} ejemplo${t.items.length === 1 ? "" : "s"}${nr ? ` · ${nr} ejercicio${nr === 1 ? "" : "s"}` : ""}${nv ? ` · ${nv} con video` : ""}${N ? ` · ${ok === N ? "completo ✓" : `${ok} de ${N}`}` : ""}</small></button>`; }).join("");
+    const hechos_ = av.vistos + av.res, total = av.ej + av.nres;
+    resumir();
     pintar(migas([["Curso", "portada"], [`Capítulo ${n}`]]) + `<h2 class="titulo" style="margin-bottom:8px">Capítulo ${n}. ${esc(c.titulo)}</h2>
       <div style="max-width:520px;margin-bottom:20px">${barra(av.hechos, av.total, true)}</div>
-      <h3 class="paso">${estudio ? "✅" : "1️⃣"} Ejemplos resueltos <small>${av.vistos} de ${av.ej} vistos</small></h3>
+      <h3 class="paso">${hechos_ === total ? "✅" : "1️⃣"} Estudio: ejemplos y ejercicios resueltos <small>${hechos_} de ${total} completados</small></h3>
+      <p class="origen" style="margin:-4px 0 12px">Entra a un tema y avanza ejercicio por ejercicio: al completar uno se abre el siguiente.</p>
       <div class="lista-temas">${filas}</div>
-      <div class="lec-cap"><div><h3>${resOk && p.resueltos.length ? "✅" : "2️⃣"} Ejercicios resueltos</h3><span class="origen" style="margin:0">${p.resueltos.length} ejercicios propuestos con su solución a la vista.
-        Intenta cada uno, compara con la solución y márcalo como estudiado. Llevas <b>${av.res} de ${av.nres}</b>.</span></div>
-        <button class="btn ${sig === `res:${n}` ? "ambar" : ""}" data-acc="res:${n}">${av.res ? (resOk ? "Repasar" : "Continuar") : "Ver los ejercicios"} →</button></div>
       ${cajaTarea(n, TT)}${cajaLeccion(n, nota)}`, `Capítulo ${n} · ${c.titulo}`);
   }
   function cajaTarea(n, TT = tareas()) {
     const p = plan(n), t = TT[n], nt = notaTar(n, TT);
-    if (!p.tarea.length) return `<div class="lec-cap"><div><h3>3️⃣ Tarea del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: este capítulo
+    if (!p.tarea.length) return `<div class="lec-cap"><div><h3>2️⃣ Tarea del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: este capítulo
       todavía no tiene ejercicios con respuesta final para calificar.</span></div></div>`;
-    return `<div class="lec-cap"><div><h3>${nt !== null ? "✅" : "3️⃣"} Tarea del capítulo ${n}</h3><span class="origen" style="margin:0">${p.tarea.length} ejercicios. Resuélvelos en tu cuaderno,
-      sube tu desarrollo (JPG o PDF) y marca la respuesta final de cada uno: el sistema la compara con la clave y te pone la nota.${nt !== null ? ` <b>Tu nota: ${nt}/100.</b>` : t ? " <b>Tienes la tarea empezada.</b>" : ""}</span></div>
-      <button class="btn ${nt === null && pendienteDe(n) === `tarea:${n}` ? "ambar" : ""}" data-acc="tarea:${n}">${nt !== null ? "Ver mi tarea" : t ? "Continuar la tarea" : "Hacer la tarea"} →</button></div>`;
+    return `<div class="lec-cap"><div><h3>${nt !== null ? "✅" : "2️⃣"} Tarea del capítulo ${n}</h3><span class="origen" style="margin:0">${p.tarea.length} ejercicios. Resuélvelos en tu cuaderno,
+      sube tu desarrollo (JPG o PDF) y marca la respuesta final de cada uno: el sistema la compara con la clave y te pone la nota.${nt !== null ? ` <b>Tu nota: ${nt}/100.</b>` : t?.ids ? " <b>Tienes la tarea empezada.</b>" : ""}</span></div>
+      <button class="btn ${nt === null && pendienteDe(n) === `tarea:${n}` ? "ambar" : ""}" data-acc="tarea:${n}">${nt !== null ? "Ver mi tarea" : t?.ids ? "Continuar la tarea" : "Hacer la tarea"} →</button></div>`;
   }
   function cajaLeccion(n, nota = notaLec(n)) {
     const p = plan(n), l = lecciones()[n];
-    if (!p.pool.length) return `<div class="lec-cap"><div><h3>4️⃣ Lección del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: el libro no trae
+    if (!p.pool.length) return `<div class="lec-cap"><div><h3>3️⃣ Lección del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: el libro no trae
       respuestas de este capítulo.</span></div></div>`;
-    const enCurso = l && !l.fin;
-    return `<div class="lec-cap"><div><h3>${nota !== null ? "✅" : "4️⃣"} Lección del capítulo ${n}</h3><span class="origen" style="margin:0">${PREG_LEC} preguntas al azar · ${MIN_LEC} minutos.
+    const enCurso = l?.ids && !l.fin;
+    return `<div class="lec-cap"><div><h3>${nota !== null ? "✅" : "3️⃣"} Lección del capítulo ${n}</h3><span class="origen" style="margin:0">${PREG_LEC} preguntas al azar · ${MIN_LEC} minutos.
       Al entregarla ves tu nota y el solucionario.${nota !== null ? ` <b>Tu nota: ${nota}/100.</b>` : enCurso ? " <b>Tienes una lección en curso: el tiempo sigue corriendo.</b>" : ""}</span></div>
       <button class="btn ${nota === null && pendienteDe(n) === `lec:${n}` ? "ambar" : ""}" data-acc="lec:${n}">${nota !== null ? "Ver mi lección" : enCurso ? "Continuar la lección" : "Ir a la lección"} →</button></div>`;
   }
 
   const videoDe = (it, nombre) => !(it.id in VID) ? "" : `<div class="video-clase">${VID[it.id]
-    ? `<button class="marco" data-yt="${esc(VID[it.id])}" data-visto="${it.tipo === "e" ? it.id : ""}" aria-label="Reproducir el video del ${esc(nombre)}"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(VID[it.id])}/hqdefault.jpg" alt=""></button>`
+    ? `<button class="marco" data-yt="${esc(VID[it.id])}" aria-label="Reproducir el video del ${esc(nombre)}"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(VID[it.id])}/hqdefault.jpg" alt=""></button>`
     : `<div class="sin-video"><span>🎬</span><b>Video en preparación</b><small>Aquí estará la explicación paso a paso del ${esc(nombre)}.</small></div>`}</div>`;
-  function clase(it, n, h) {
-    const nombre = `Ejemplo ${numEj(it, n)}`, con = it.id in VID, t = TXT.get(it.id);
-    let pie = "";
-    if (t) pie += verSol(it, "Ver la solución");
-    else if (it.hs) pie += `<details class="sol"${con ? "" : " open"}><summary>Ver la solución del libro</summary>${img(it.id + "s", it.hs, "Solución del " + nombre)}</details>`;
-    return `<article class="revision clase${h.has(it.id) ? " visto" : ""}" id="it-${it.id}"><header><span class="num">${nombre}</span>
-        <span class="etq ${con ? "vid" : "lee"}">${con ? "🎬 Con video" : "📖 Para leer"}</span>${it.t ? `<span class="tema">${esc(it.t)}</span>` : ""}
-        <label class="hecho"><input type="checkbox" data-hecho="${it.id}"${h.has(it.id) ? " checked" : ""}> Visto</label></header>
-      <div class="cuerpo">${videoDe(it, nombre)}${enunciado(it, nombre)}${pie}</div></article>`;
+  // ---------- recorrido de un tema: un ejercicio por pantalla ----------
+  const listo = (x, h = hechos(), T = tareaHecha()) => (x.tipo === "e" ? h : T).has(x.id);
+  let pas = null;                                // ejercicio en pantalla: { n, k, i, x, seg, min, visto:Set, dur, tic, jugador, modo }
+  function soltarPaso() { if (!pas) return; clearInterval(pas.tic); try { pas.jugador?.destroy?.(); } catch {} pas = null; }
+  function completar(datos = {}) {
+    const { x, n } = pas, R = registro(), clave = x.tipo === "e" ? HECHOS : CTAR, S = new Set(leer(clave, []));
+    if (!S.has(x.id)) { S.add(x.id); guardar(clave, [...S]); }
+    R[x.id] = { n, f: R[x.id]?.f || Date.now(), s: Math.max(R[x.id]?.s || 0, Math.round(pas.seg)), ...(R[x.id]?.c !== undefined ? { c: R[x.id].c } : {}), ...datos };
+    guardar(CTAR + "_reg", R); resumir(); pas.ok = true; estadoPaso();
   }
-  async function tema(n, k) {
+  /** API de YouTube para saber cuánto del video se vio de verdad; si no carga, se usa el tiempo mínimo. */
+  let yt = null;
+  const apiYT = () => yt ??= new Promise((ok, mal) => {
+    if (window.YT?.Player) return ok(window.YT);
+    const falla = () => { yt = null; mal(new Error("sin API de YouTube")); }, t = setTimeout(falla, 10000);
+    window.onYouTubeIframeAPIReady = () => { clearTimeout(t); ok(window.YT); };
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { clearTimeout(t); falla(); }; document.head.append(s);
+  });
+  async function ponerVideo(p) {
+    const aTiempo = () => { if (pas === p && !p.ok) { p.modo = "leer"; estadoPaso(); } };
+    try {
+      const Y = await apiYT();
+      if (pas !== p || !$("yt-paso")) return;
+      p.jugador = new Y.Player("yt-paso", { videoId: VID[p.x.id], host: "https://www.youtube-nocookie.com", playerVars: { rel: 0, playsinline: 1 }, events: { onError: aTiempo } });
+    } catch { if (pas === p && $("yt-paso")) $("yt-paso").innerHTML = `<p class="origen" style="padding:20px">No se pudo cargar el video. Revisa tu conexión; mientras tanto, estudia la solución escrita.</p>`; aTiempo(); }
+  }
+  function latido() {
+    const p = pas; if (!p) return;
+    if (document.visibilityState === "visible") p.seg += .5;
+    if (p.modo === "video") {
+      try {
+        const j = p.jugador, t = j?.getCurrentTime?.(), d = j?.getDuration?.();
+        if (d) p.dur = d;
+        if (j?.getPlayerState?.() === 1 && t !== undefined) {          // solo cuenta lo reproducido: un salto hacia adelante no suma
+          if (p.ult !== undefined && t >= p.ult && t - p.ult < 2.5) for (let q = Math.floor(p.ult); q <= Math.floor(t); q++) p.visto.add(q);
+          p.ult = t;
+        } else p.ult = undefined;
+        if (p.dur && !p.ok && pctVideo(p) >= 85) completar({ v: pctVideo(p) });
+      } catch {}
+    } else if (p.modo === "leer" && !p.ok && p.seg >= p.min) completar();
+    estadoPaso();
+  }
+  const pctVideo = p => p.dur ? Math.min(100, Math.round(p.visto.size / Math.max(1, Math.floor(p.dur)) * 100)) : 0;
+  function estadoPaso() {
+    const p = pas, b = $("paso-sig"), a = $("paso-aviso"); if (!p || !b) return;
+    b.disabled = !p.ok; b.classList.toggle("ambar", p.ok);
+    const txt = p.ok ? "✓ Ejercicio completado" : p.modo === "video" ? `🎬 Mira el video para continuar · llevas ${Math.min(100, Math.round(pctVideo(p) / .85))} %`
+      : p.modo === "marcar" ? "✏️ Resuélvelo y marca tu respuesta para ver la solución y continuar" : `📖 Estudia la solución · puedes continuar en ${Math.max(1, Math.ceil(p.min - p.seg))} s`;
+    if (a.textContent !== txt) { a.textContent = txt; a.classList.toggle("listo", !!p.ok); }
+    const m = cuerpo.querySelector(`.mapa-paso [data-acc="paso:${p.n}:${p.k}:${p.i}"]`); if (m && p.ok) m.classList.add("ya");
+    const s = cuerpo.querySelector(`.mapa-paso [data-acc="paso:${p.n}:${p.k}:${p.i + 1}"]`); if (s && p.ok) s.disabled = false;
+  }
+  const plano = h => String(h || "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").length;
+  function tema(n, k) {                          // entra al primer ejercicio pendiente del tema
+    const t = plan(n).temas.find(x => x.k === k), h = hechos(), T = tareaHecha(), i = t.pasos.findIndex(x => !listo(x, h, T));
+    return paso(n, k, i < 0 ? 0 : i);
+  }
+  async function paso(n, k, i) {
     parar(); entrar(n);
     await textos(n);
-    const c = cap(n), p = plan(n), i = p.temas.findIndex(t => t.k === k), t = p.temas[i], h = hechos();
-    const ant = p.temas[i - 1], sig = p.temas.slice(i + 1).find(x => x.items.length);
-    const ok = t.items.filter(x => h.has(x.id)).length;
-    pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], [k]]) + `<h2 class="titulo" style="margin-bottom:8px">${k} ${esc(t.t)}</h2>
-      <div style="max-width:520px;margin-bottom:20px" id="av-tema">${barra(ok, t.items.length, true)}</div>
-      ${t.items.length ? t.items.map(x => clase(x, n, h)).join("") : `<p class="origen">Este tema no tiene ejemplos resueltos en el libro.</p>`}
-      <div class="nav-tema">${ant ? `<button class="btn" data-acc="tema:${n}:${ant.k}">← ${ant.k} ${esc(ant.t)}</button>` : `<button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>`}
-        ${sig ? `<button class="btn fuerte" data-acc="tema:${n}:${sig.k}">${sig.k} ${esc(sig.t)} →</button>` : `<button class="btn ambar" data-acc="res:${n}">Ir a los ejercicios resueltos →</button>`}</div>`,
-      `${k} ${t.t}`);
+    const p = plan(n), it = p.temas.findIndex(t => t.k === k), t = p.temas[it], h = hechos(), T = tareaHecha(), N = t.pasos.length;
+    const cab = migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], [`${k} ${t.t}`]]);
+    const sigTema = p.temas.slice(it + 1).find(x => x.pasos.length);
+    if (!N) return pintar(cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema no tiene ejercicios en el libro.</p>
+      <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>${sigTema ? `<button class="btn fuerte" data-acc="tema:${n}:${sigTema.k}">${sigTema.k} ${esc(sigTema.t)} →</button>` : ""}</div>`, `${k} ${t.t}`);
+    const primero = t.pasos.findIndex(x => !listo(x, h, T)), tope = primero < 0 ? N - 1 : primero;
+    i = Math.max(0, Math.min(i, tope));          // no se puede saltar un ejercicio pendiente
+    const x = t.pasos[i], ej = x.tipo === "e", tx = TXT.get(x.id), ok = listo(x, h, T), reg = registro()[x.id];
+    const nombre = ej ? `Ejemplo ${numEj(x, n)}` : etq(x), conVideo = !!VID[x.id], practica = !ej && (x.r || x.rf) ? opcionesTar(n, x) : null;
+    pas = { n, k, i, x, seg: 0, visto: new Set(), dur: 0, ok, modo: practica ? "marcar" : conVideo ? "video" : "leer",
+      min: tx ? Math.max(12, Math.min(75, Math.round((plano(tx.enun) + plano(tx.sol)) / 22))) : 30 };
+    const video = conVideo ? `<div class="video-clase"><div class="marco puesto"><div id="yt-paso"></div></div></div>` : videoDe(x, nombre);
+    const solucion = ej ? (tx ? cuerpoSol(tx) : x.hs ? img(x.id + "s", x.hs, "Solución del " + nombre) : "") : solucionDe(x);
+    const bloqueSol = solucion ? `<div class="sol-lec" id="paso-sol"><h4>Solución paso a paso</h4>${solucion}</div>` : "";
+    let contenido;
+    if (practica) {
+      const l = ok ? reg?.l : null;
+      contenido = `${enunciado(x, nombre)}${ok ? marcasTar(practica, l) : `<p class="tar-pide">Resuélvelo en tu cuaderno y marca tu respuesta:</p>${botonesTar(n, x, practica, null).replaceAll("data-tresp", "data-paso")}`}
+        ${ok ? video + bloqueSol : ""}`;
+    } else contenido = `${video}${enunciado(x, nombre)}${conVideo && bloqueSol ? `<details class="sol"><summary>Ver la solución escrita</summary>${solucion}</details>` : bloqueSol}`;
+    const mapa = t.pasos.map((y, j) => { const hecho = listo(y, h, T);
+      return `<button data-acc="paso:${n}:${k}:${j}" class="${j === i ? "act" : ""}${hecho ? " ya" : ""}"${j > tope ? " disabled" : ""} title="${esc(y.tipo === "e" ? `Ejemplo ${numEj(y, n)}` : etq(y))}">${j + 1}</button>`; }).join("");
+    const ult = i === N - 1;
+    pintar(cab + `<div class="paso-cab"><h2 class="titulo">${k} ${esc(t.t)}</h2><b>Ejercicio ${i + 1} de ${N}</b></div>
+      <div class="mapa-paso">${mapa}</div>
+      <article class="revision clase"><header><span class="num">${esc(nombre)}</span><span class="etq ${conVideo ? "vid" : "lee"}">${practica ? "✏️ Para resolver" : conVideo ? "🎬 Con video" : "📖 Para estudiar"}</span>${x.t ? `<span class="tema">${esc(x.t)}</span>` : ""}</header>
+        <div class="cuerpo">${contenido}</div></article>
+      <div class="paso-pie"><button class="btn" data-acc="${i ? `paso:${n}:${k}:${i - 1}` : `cap:${n}`}">← ${i ? "Anterior" : `Capítulo ${n}`}</button>
+        <span id="paso-aviso" role="status"></span>
+        <button class="btn" id="paso-sig" data-acc="${!ult ? `paso:${n}:${k}:${i + 1}` : sigTema ? `tema:${n}:${sigTema.k}` : p.tarea.length ? `tarea:${n}` : `cap:${n}`}">${!ult ? "Siguiente ejercicio" : sigTema ? `Tema ${sigTema.k}` : p.tarea.length ? "Ir a la tarea" : "Terminar"} →</button></div>`, `${k} ${t.t}`);
+    estadoPaso();
+    if (conVideo && $("yt-paso")) ponerVideo(pas);
+    pas.tic = setInterval(latido, 500);
   }
-  function marcarVisto(id, si) {
-    if (!id) return;
-    const h = hechos(); si ? h.add(id) : h.delete(id); guardar(HECHOS, [...h]);
-    const art = $("it-" + id);
-    if (art) { art.classList.toggle("visto", si); const cb = art.querySelector("[data-hecho]"); if (cb) cb.checked = si; }
-    const av = $("av-tema");
-    if (av) { const arts = [...cuerpo.querySelectorAll(".clase")]; av.innerHTML = barra(arts.filter(a => h.has(a.id.slice(3))).length, arts.length, true); }
+  const marcasTar = (o, tuya) => o.ops
+    ? `<div class="tar-ops">${o.ops.map((y, j) => `<div class="tar-op ${LETRAS[j] === o.r ? "correcta" : LETRAS[j] === tuya ? "tuya-mal" : ""}"><b>${LETRAS[j].toLowerCase()})</b><span>${y}</span></div>`).join("")}</div>`
+    : `<div class="letras">${[...LETRAS.slice(0, o.o)].map(y => `<span class="${y === o.r ? "correcta" : y === tuya ? "tuya-mal" : ""}">${y.toLowerCase()})</span>`).join("")}</div>`;
+  /** El estudiante marcó su respuesta en un ejercicio del recorrido: se registra el primer intento y se muestra la solución. */
+  async function responderPaso(l) {
+    if (!pas || pas.ok || pas.modo !== "marcar") return;
+    const { n, k, i, x } = pas, o = opcionesTar(n, x), bien = l === o.r;
+    completar({ c: bien ? 1 : 0, l });
+    await paso(n, k, i);
+    const a = document.createElement("p"); a.className = "veredicto " + (bien ? "bien" : "mal");
+    a.textContent = bien ? "✓ ¡Correcto! Compara tu procedimiento con la solución." : `✗ No es esa. La correcta es ${o.r.toLowerCase()}). Revisa la solución paso a paso.`;
+    (cuerpo.querySelector(".clase .tar-ops, .clase .letras"))?.after(a); a.scrollIntoView({ block: "center" });
   }
 
-  // ---------- ejercicios resueltos del capítulo: la solución a la vista ----------
+  // ---------- solución de un ejercicio propuesto ----------
   function solucionDe(p) {
     const t = TXT.get(p.id), nombre = etq(p).toLowerCase();
     let s = "";
-    if (p.r) s += `<p class="resp-final"><b>Respuesta correcta:</b> ${p.r.toLowerCase()})</p>`;
+    if (p.r && !t?.resp) s += `<p class="resp-final"><b>Respuesta correcta:</b> ${p.r.toLowerCase()})</p>`;
     if (t) s += cuerpoSol(t);
     else if (!p.r && p.hr) s += `<p class="origen">La respuesta de este ejercicio empieza en el número resaltado.</p>${img(p.id + "r", p.hr, "Respuesta del " + nombre)}`;
     else if (!p.r) s += `<p class="origen">El libro no trae la respuesta de este ejercicio.</p>`;
     return s;
   }
-  async function resueltosCap(n) {
-    parar(); entrar(n);
-    await textos(n);
-    const c = cap(n), p = plan(n), T = tareaHecha();
-    let num = 0;
-    const porTema = c.secciones.map(([k, t]) => [k, t, p.resueltos.filter(x => x.s === k)]).filter(x => x[2].length);
-    const hoja = porTema.map(([k, t, lista]) => `<h3 class="tema-lec">${k} ${esc(t)}</h3>` + lista.map(x => { num++;
-      const nombre = etq(x);
-      return `<article class="revision clase${T.has(x.id) ? " visto" : ""}" id="ta-${x.id}"><header><span class="num">Ejercicio ${num}</span><span class="tema">${nombre}</span>
-          <label class="hecho"><input type="checkbox" data-tarea="${x.id}"${T.has(x.id) ? " checked" : ""}> Estudiado</label></header>
-        <div class="cuerpo">${enunciado(x, nombre)}
-          <details class="sol" open><summary>Solución</summary>${videoDe(x, nombre)}${solucionDe(x)}</details></div></article>`; }).join("")).join("");
-    const hechos_ = p.resueltos.filter(x => T.has(x.id)).length;
-    pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Ejercicios resueltos"]]) + `<h2 class="titulo" style="margin-bottom:6px">Ejercicios resueltos del capítulo ${n}: ${esc(c.titulo)}</h2>
-      <p class="origen" style="margin:0 0 6px">Intenta cada ejercicio antes de leer la solución. Cuando lo entiendas, márcalo como «Estudiado».</p>
-      <div style="max-width:520px;margin-bottom:16px" id="av-tarea">${barra(hechos_, p.resueltos.length, true)}</div>
-      ${hoja || `<p class="origen">Este capítulo no tiene más ejercicios resueltos.</p>`}
-      <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>
-        ${p.tarea.length ? `<button class="btn ambar" data-acc="tarea:${n}">Ir a la tarea del capítulo →</button>` : p.pool.length ? `<button class="btn ambar" data-acc="lec:${n}">Ir a la lección del capítulo →</button>` : ""}</div>`, `Ejercicios resueltos · Capítulo ${n}`);
-  }
-  function marcarTarea(id, si) {
-    const T = tareaHecha(); si ? T.add(id) : T.delete(id); guardar(CTAR, [...T]);
-    const art = $("ta-" + id); if (art) art.classList.toggle("visto", si);
-    const av = $("av-tarea");
-    if (av) { const arts = [...cuerpo.querySelectorAll("[id^=ta-]")]; av.innerHTML = barra(arts.filter(a => T.has(a.id.slice(3))).length, arts.length, true); }
-  }
-
   // ---------- tarea calificable: 15 ejercicios, desarrollo en JPG/PDF + respuesta final ----------
   // El archivo queda guardado en este dispositivo (IndexedDB) como respaldo del desarrollo; la nota sale de comparar
   // la respuesta final marcada con la clave. Se guarda { ids, resp, archivos, fin, nota } por capítulo.
@@ -393,7 +464,7 @@
     await textos(n);
     const c = cap(n), p = plan(n);
     let t = tareas()[n];
-    if (!t) { t = { ids: p.tarea.map(x => x.id), resp: {}, archivos: [], inicio: Date.now(), fin: null }; if (t.ids.length) guardarTar(n, t); }
+    if (!t?.ids) { t = { ...(t?.prev ? { prev: t.prev } : {}), ids: p.tarea.map(x => x.id), resp: {}, archivos: [], inicio: Date.now(), fin: null }; if (t.ids.length) guardarTar(n, t); }
     const ps = preguntasTar(n, t);
     if (!ps.length) return pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<h2 class="titulo">Tarea del capítulo ${n}</h2>
       <p class="origen">En preparación: este capítulo todavía no tiene ejercicios con respuesta final para calificar.</p>
@@ -421,9 +492,7 @@
     const hoja = ps.map((x, k) => {
       const o = opcionesTar(n, x), tuya = t.resp[x.id], e = !tuya ? "nada" : tuya === o.r ? "ok" : "mal";
       const sello = { ok: "✓ Correcta", mal: "✗ Incorrecta", nada: "— En blanco" }[e];
-      const marcas = o.ops
-        ? `<div class="tar-ops">${o.ops.map((y, j) => `<div class="tar-op ${LETRAS[j] === o.r ? "correcta" : LETRAS[j] === tuya ? "tuya-mal" : ""}"><b>${LETRAS[j].toLowerCase()})</b><span>${y}</span></div>`).join("")}</div>`
-        : `<div class="letras">${[...LETRAS.slice(0, o.o)].map(y => `<span class="${y === o.r ? "correcta" : y === tuya ? "tuya-mal" : ""}">${y.toLowerCase()})</span>`).join("")}</div>`;
+      const marcas = marcasTar(o, tuya);
       return `<article class="revision ${e}" id="tq-${x.id}"><header><span class="num">${k + 1}</span><span class="sello">${sello}</span>
           <span>${e === "mal" ? `Marcaste <b>${tuya.toLowerCase()})</b> · ` : ""}Respuesta correcta: <b>${o.r.toLowerCase()})</b></span><span class="tema" style="margin-left:auto">${esc(etq(x))}</span></header>
         <div class="cuerpo">${enunciado(x, "Ejercicio " + (k + 1))}${marcas}
@@ -448,13 +517,13 @@
     if (!confirm((faltan ? `Te falta${faltan === 1 ? "" : "n"} ${faltan} respuesta${faltan === 1 ? "" : "s"} por marcar. ` : "") + "¿Entregar la tarea? Ya no podrás cambiar tus respuestas.")) return;
     t.fin = Date.now();
     const r = califTar(n, t); t.nota = Math.round(r.ok / r.n * 100);
-    guardarTar(n, t); tareaCap(n);
+    guardarTar(n, t); resumir(); tareaCap(n);
   }
   async function rehacerTar(n) {
     const t = tareas()[n];
-    if (!t || !confirm("¿Rehacer la tarea? Se borran tus respuestas, tus archivos y tu nota anterior.")) return;
+    if (!t || !confirm("¿Rehacer la tarea? Se borran tus respuestas y tus archivos, y cuenta la nota nueva. La nota anterior queda en el historial de calificaciones.")) return;
     for (const a of t.archivos || []) { try { await almacen("readwrite", s => s.delete(a.k)); } catch {} }
-    guardarTar(n, null); tareaCap(n);
+    guardarTar(n, { prev: [...(t.prev || []), ...(t.fin ? [{ f: t.fin, nota: t.nota }] : [])] }); tareaCap(n);
   }
 
   // ---------- lección del capítulo: 10 preguntas al azar, 50 minutos ----------
@@ -479,7 +548,8 @@
   function empezarCap(n) {
     const pool = plan(n).pool.slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    guardarLec(n, { ids: pool.slice(0, PREG_LEC).map(p => p.id), resp: {}, auto: {}, inicio: Date.now(), fin: null });
+    const prev = lecciones()[n]?.prev;
+    guardarLec(n, { ...(prev ? { prev } : {}), ids: pool.slice(0, PREG_LEC).map(p => p.id), resp: {}, auto: {}, inicio: Date.now(), fin: null });
     leccionCap(n);
   }
   async function leccionCap(n) {
@@ -512,6 +582,7 @@
       avanceLec(n); relojCap(); ctic = setInterval(relojCap, 500);
       return;
     }
+    resumir();
     const r = calificar(n, l), pendientes = ps.filter(p => !p.r && l.auto?.[p.id] === undefined).length;
     const hoja = ps.map((p, k) => {
       const tuya = l.resp[p.id], e = p.r ? (!tuya ? "nada" : tuya === p.r ? "ok" : "mal") : l.auto?.[p.id] === 1 ? "ok" : l.auto?.[p.id] === 0 ? "mal" : "nada";
@@ -814,7 +885,7 @@
       ugAvance(); return; }
     const y = e.target.closest("[data-yt]");
     if (y) { y.classList.add("puesto"); y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.yt}?autoplay=1&rel=0" title="Video del ejercicio" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-      if (y.dataset.visto) marcarVisto(y.dataset.visto, true); return; }
+      return; }
     const cr = e.target.closest("[data-cresp]");
     if (cr) {                                       // lección del capítulo: respuesta guardada al instante
       const [n, id, v] = cr.dataset.cresp.split(":"), L = lecciones(), l = L[n] || { resp: {}, auto: {}, fin: null };
@@ -825,6 +896,8 @@
         o.hasAttribute("aria-checked") ? o.setAttribute("aria-checked", String(sel)) : o.setAttribute("aria-pressed", String(sel)); }
       avanceLec(+n); return;
     }
+    const pr = e.target.closest("[data-paso]");
+    if (pr) { responderPaso(pr.dataset.paso.split(":")[2]); return; }
     const tr = e.target.closest("[data-tresp]");
     if (tr) {                                       // tarea: respuesta final guardada al instante
       const [n, id, v] = tr.dataset.tresp.split(":"), t = tareas()[n];
@@ -861,13 +934,13 @@
     else if (acc === "ugsimfin") ugEntregar(false);
     else if (acc === "lec") leccionCap(+a);
     else if (acc === "tarea") tareaCap(+a);
-    else if (acc === "res") resueltosCap(+a);
+    else if (acc === "paso") paso(+a, c, +d);
     else if (acc === "tentregar") entregarTar(+a);
     else if (acc === "trehacer") rehacerTar(+a);
     else if (acc === "tquitar") quitarArch(+a, +c);
     else if (acc === "cempezar") empezarCap(+a);
     else if (acc === "centregar") entregarCap(+a, false);
-    else if (acc === "crepetir") { if (confirm("¿Repetir la lección? Tendrás otras " + PREG_LEC + " preguntas y " + MIN_LEC + " minutos; tu nota anterior se reemplaza.")) { guardarLec(a, null); leccionCap(+a); } }
+    else if (acc === "crepetir") { if (confirm("¿Repetir la lección? Tendrás otras " + PREG_LEC + " preguntas y " + MIN_LEC + " minutos; contará la nota nueva y la anterior queda en el historial.")) { const l = lecciones()[a]; guardarLec(a, { prev: [...(l?.prev || []), ...(l?.fin ? [{ f: l.fin, nota: notaLec(+a) }] : [])] }); leccionCap(+a); } }
     else if (acc === "leccion") configurar();
     else if (acc === "sel") { cuerpo.querySelectorAll("[data-tema]:not(:disabled)").forEach(i => i.checked = a === "todo"); disponibles(); }
     else if (acc === "empezar") empezar();
@@ -875,9 +948,7 @@
   });
   cuerpo.addEventListener("change", e => {
     const t = e.target;
-    if (t.dataset.hecho) marcarVisto(t.dataset.hecho, t.checked);
-    else if (t.dataset.tarea) marcarTarea(t.dataset.tarea, t.checked);
-    else if (t.dataset.subir) { subir(+t.dataset.subir, [...t.files]); t.value = ""; }
+    if (t.dataset.subir) { subir(+t.dataset.subir, [...t.files]); t.value = ""; }
     else if (t.dataset.cap) { t.closest("details").querySelectorAll("[data-tema]:not(:disabled)").forEach(i => i.checked = t.checked); disponibles(); }
     else if (t.dataset.tema) disponibles();
   });
