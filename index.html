@@ -197,7 +197,9 @@
   .error { color: var(--rojo); font-weight: 700; }
   .examen-pas { padding: 18px 20px; gap: 6px; } .examen-pas h2 { font-size: 1.15rem; } .examen-pas.sin h2 { color: var(--suave); }
   .materia .candado.listo { background: var(--verde-f); color: var(--verde); } .examen-pas.sin .candado { background: #EEF0F4; color: var(--suave); }
-  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .videos { display: grid; gap: 22px; width: 100%; max-width: max(300px, min(860px, calc((100vh - 210px) * 16 / 9))); margin: 0 auto; }
+  .video { scroll-margin-top: 72px; } .video.viendo { border-color: var(--azul2); box-shadow: 0 0 0 2px var(--azul2); }
+  .video-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; } .video-pie .btn:only-child { margin-left: auto; }
   .video { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
   .video h4 { margin: 0; padding: 10px 14px; font-size: 1rem; }
   .video .marco { position: relative; aspect-ratio: 16 / 9; background: #000; display: block; width: 100%; border: 0; padding: 0; }
@@ -930,14 +932,27 @@
     } else {
       const e = V[materia][k];
       c.innerHTML = migas([["Exámenes pasados", "inicio"], [NOMBRE[materia], materia], [e.titulo]]) + `<h2 class="titulo" style="margin-bottom:6px">${e.titulo}</h2><p class="origen" style="margin:0 0 18px">${e.sub}</p>` + (e.videos.length
-        ? `<div class="videos">${e.videos.map(([n, id]) => `<article class="video"><h4>Ejercicio ${n}</h4><button class="marco" data-yt="${id}" aria-label="Reproducir el ejercicio ${n}"><img loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""></button></article>`).join("")}</div>`
+        ? `<div class="videos">${e.videos.map(([n, id], i) => `<article class="video"><h4>Ejercicio ${n} <small style="color:var(--suave);font-weight:400">· ${i + 1} de ${e.videos.length}</small></h4><button class="marco" data-yt="${id}" aria-label="Reproducir el ejercicio ${n}"><img loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""></button>
+            <div class="video-pie">${i ? `<button class="btn" data-mover="-1">← Anterior</button>` : ""}${i < e.videos.length - 1 ? `<button class="btn fuerte" data-mover="1">Siguiente →</button>` : `<button class="btn fuerte" data-pas="${materia}">Ver otro examen →</button>`}</div></article>`).join("")}</div>`
         : `<p class="origen">Los videos de este examen todavía no están listos. Muy pronto estarán aquí.</p>`);
     }
     ver("pasados");
   }
+  // Solo suena un video a la vez: al poner uno, el anterior vuelve a su miniatura.
+  function ponerVideo(y) {
+    if (y.classList.contains("puesto")) return;
+    $("pasados-cuerpo").querySelectorAll(".marco.puesto").forEach(o => { o.classList.remove("puesto"); o.innerHTML = `<img src="https://i.ytimg.com/vi/${o.dataset.yt}/hqdefault.jpg" alt="">`; o.closest(".video").classList.remove("viendo"); });
+    y.closest(".video").classList.add("viendo"); y.classList.add("puesto");
+    y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.yt}?autoplay=1&rel=0" title="Video del ejercicio" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  }
   $("pasados-cuerpo").onclick = e => {
     const y = e.target.closest("[data-yt]");
-    if (y) { y.classList.add("puesto"); y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.yt}?autoplay=1&rel=0" title="Video del ejercicio" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; return; }
+    if (y) { ponerVideo(y); return; }
+    const mv = e.target.closest("[data-mover]");
+    if (mv) {
+      const v = mv.closest(".video"), otro = mv.dataset.mover === "1" ? v.nextElementSibling : v.previousElementSibling;
+      ponerVideo(otro.querySelector(".marco")); otro.scrollIntoView({ behavior: "smooth", block: "start" }); return;
+    }
     const b = e.target.closest("[data-pas]");
     if (!b) return;
     const [m, k] = b.dataset.pas.split(":");
