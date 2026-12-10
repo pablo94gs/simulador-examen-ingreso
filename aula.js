@@ -158,12 +158,15 @@
     const temas = c.secciones.map(([k, t]) => ({ k, t, items: c.ejemplos.filter(x => x.s === k).map(x => ({ ...x, tipo: "e" })) }));
     const orden = new Map(c.propuestos.map((p, i) => [p.id, i])), enOrden = l => l.sort((a, b) => orden.get(a.id) - orden.get(b.id));
     // Tarea: mezcla de respuestas escritas (rf) y de opción múltiple; si el capítulo tiene muchas de opción múltiple, 5 van a la tarea.
-    const R = c.propuestos.filter(p => p.r), F = c.propuestos.filter(p => !p.r && p.rf);
+    // Los ejercicios con video se quedan en el estudio: en la tarea el video daría la respuesta y en la lección no se vería.
+    const sinVid = c.propuestos.filter(p => !(p.id in VID)), base = sinVid.filter(p => p.r || p.rf).length >= PREG_TAR + PREG_LEC ? sinVid : c.propuestos;
+    const R = base.filter(p => p.r), F = base.filter(p => !p.r && p.rf);
     let nR = R.length >= 2 * PREG_LEC ? Math.min(5, R.length) : 0;
     const nF = Math.min(F.length, PREG_TAR - nR); nR = Math.min(R.length, PREG_TAR - nF);
-    const tarea = enOrden([...repartir(F, nF), ...repartir(R, nR)]), enTar = new Set(tarea.map(p => p.id));
+    const dada = new Set(tareas()[n]?.ids || []);      // tarea ya empezada: conserva sus ejercicios aunque el capítulo haya crecido
+    const tarea = dada.size ? c.propuestos.filter(p => dada.has(p.id)) : enOrden([...repartir(F, nF), ...repartir(R, nR)]), enTar = new Set(tarea.map(p => p.id));
     let pool = repartir(R.filter(p => !enTar.has(p.id)), MAX_POOL);
-    if (pool.length < PREG_LEC) pool = pool.concat(repartir(c.propuestos.filter(p => !p.r && !enTar.has(p.id) && (p.hr || p.cu || p.rf)), PREG_LEC - pool.length));
+    if (pool.length < PREG_LEC) pool = pool.concat(repartir(base.filter(p => !p.r && !enTar.has(p.id) && (p.hr || p.cu || p.rf)), PREG_LEC - pool.length));
     const enLec = new Set(pool.map(p => p.id));
     const resueltos = c.propuestos.filter(p => !enTar.has(p.id) && !enLec.has(p.id)).map(x => ({ ...x, tipo: "p" }));
     for (const t of temas) t.pasos = [...t.items, ...resueltos.filter(x => x.s === t.k || (t === temas[0] && !temas.some(y => y.k === x.s)))];
@@ -555,8 +558,9 @@
 
   // ---------- lección del capítulo: 10 preguntas al azar, 50 minutos ----------
   // Se guarda en localStorage (preguntas, respuestas, hora de inicio): si cierra la página, el tiempo sigue corriendo
-  // y al volver continúa; si ya se acabó, se entrega sola.
-  const preguntasDe = (n, l) => { const m = new Map(plan(n).pool.map(p => [p.id, p])); return (l.ids || []).map(id => m.get(id)).filter(Boolean); };
+  // y al volver continúa; si ya se acabó, se entrega sola. Sus preguntas se buscan en todo el capítulo, no en la lista
+  // de donde se sortean: así la nota no cambia cuando se agregan ejercicios.
+  const preguntasDe = (n, l) => { const m = new Map(cap(n).propuestos.map(p => [p.id, { ...p, cap: n }])); return (l.ids || []).map(id => m.get(id)).filter(Boolean); };
   function calificar(n, l) {
     const ps = preguntasDe(n, l);
     let ok = 0;
