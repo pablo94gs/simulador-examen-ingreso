@@ -129,7 +129,7 @@
   //      siguiente se abre al completar el actual, y queda registro (fecha, tiempo, video visto, respuesta):
   //        · con video: ver al menos el 85 % del video (adelantarlo no cuenta);
   //        · ejercicio con clave: marcar la respuesta; recién ahí se muestra la solución;
-  //        · los demás: tener la solución en pantalla un tiempo mínimo de lectura.
+  //        · los demás: tener la solución en pantalla 10 segundos.
   //   2) Tarea: 15 ejercicios. El estudiante sube su desarrollo (JPG o PDF) como respaldo y marca la respuesta final
   //      de cada uno; el sistema la compara con la clave y pone la nota. Los de opción múltiple del libro se marcan con
   //      su letra; los que tienen respuesta final escrita (rf) se eligen entre 5 opciones: la correcta y 4 respuestas
@@ -322,7 +322,6 @@
     const m = cuerpo.querySelector(`.mapa-paso [data-acc="paso:${p.n}:${p.k}:${p.i}"]`); if (m && p.ok) m.classList.add("ya");
     const s = cuerpo.querySelector(`.mapa-paso [data-acc="paso:${p.n}:${p.k}:${p.i + 1}"]`); if (s && p.ok) s.disabled = false;
   }
-  const plano = h => String(h || "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").length;
   function tema(n, k) {                          // entra al primer ejercicio pendiente del tema
     const t = plan(n).temas.find(x => x.k === k), h = hechos(), T = tareaHecha(), i = t.pasos.findIndex(x => !listo(x, h, T));
     return paso(n, k, i < 0 ? 0 : i);
@@ -340,7 +339,7 @@
     const x = t.pasos[i], ej = x.tipo === "e", tx = TXT.get(x.id), ok = listo(x, h, T), reg = registro()[x.id];
     const nombre = ej ? `Ejemplo ${numEj(x, n)}` : etq(x), conVideo = !!VID[x.id], practica = !ej && (x.r || x.rf) ? opcionesTar(n, x) : null;
     pas = { n, k, i, x, seg: 0, visto: new Set(), dur: 0, ok, modo: practica ? "marcar" : conVideo ? "video" : "leer",
-      min: tx ? Math.max(12, Math.min(75, Math.round((plano(tx.enun) + plano(tx.sol)) / 22))) : 30 };
+      min: 10 };
     const video = conVideo ? `<div class="video-clase"><div class="marco puesto"><div id="yt-paso"></div></div></div>` : videoDe(x, nombre);
     const solucion = ej ? (tx ? cuerpoSol(tx) : x.hs ? img(x.id + "s", x.hs, "Solución del " + nombre) : "") : solucionDe(x);
     const bloqueSol = solucion ? `<div class="sol-lec" id="paso-sol"><h4>Solución paso a paso</h4>${solucion}</div>` : "";
