@@ -167,6 +167,7 @@
     const tarea = dada.size ? c.propuestos.filter(p => dada.has(p.id)) : enOrden([...repartir(F, nF), ...repartir(R, nR)]), enTar = new Set(tarea.map(p => p.id));
     let pool = repartir(R.filter(p => !enTar.has(p.id)), MAX_POOL);
     if (pool.length < PREG_LEC) pool = pool.concat(repartir(base.filter(p => !p.r && !enTar.has(p.id) && (p.hr || p.cu || p.rf)), PREG_LEC - pool.length));
+    if (pool.length < PREG_LEC) pool = pool.concat(repartir(tarea, PREG_LEC - pool.length));      // capítulo con pocos propuestos: la lección repasa la tarea
     const enLec = new Set(pool.map(p => p.id));
     const resueltos = c.propuestos.filter(p => !enTar.has(p.id) && !enLec.has(p.id)).map(x => ({ ...x, tipo: "p" }));
     for (const t of temas) t.pasos = [...t.items, ...resueltos.filter(x => x.s === t.k || (t === temas[0] && !temas.some(y => y.k === x.s)))];
