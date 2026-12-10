@@ -82,8 +82,14 @@
       .catch(() => pedidos.delete(clave)));
     return pedidos.get(clave);
   }
-  const formulas = el => window.renderMathInElement?.(el, { throwOnError: false,
+  const formulasBase = el => window.renderMathInElement?.(el, { throwOnError: false,
     delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }] });
+  /** Además de dibujar las fórmulas, a las que son más anchas que la pantalla les pone desplazamiento propio (celular). */
+  const formulas = el => { const r = formulasBase(el);
+    for (const k of el.querySelectorAll(".katex")) { if (k.closest(".katex-display")) continue;
+      const caja = k.closest("li,p,td,.tar-op>span,div"), ancho = caja?.clientWidth || 0;
+      if (ancho && [...k.querySelectorAll(".katex-html>.base")].some(b => b.offsetWidth > ancho)) k.classList.add("larga"); }
+    return r; };
   /** Enunciado escrito si ya existe; si no, el recorte del libro. */
   function enunciado(it, alt) {
     const t = TXT.get(it.id);
@@ -393,6 +399,28 @@
   const hash = s => { let x = 2166136261; for (const ch of s) x = Math.imul(x ^ ch.codePointAt(0), 16777619) >>> 0; return x; };
   const normal = s => String(s).replace(/\s+/g, "").toLowerCase();
   const OPS = new Map();
+  /** Hasta 4 respuestas falsas con la misma forma que la correcta: se cambia un solo número cada vez (nunca exponentes, subíndices ni índices de raíz). */
+  function parecidas(mia, id) {
+    const nums = [...mia.matchAll(/\d+(?:\.\d+)?/g)].filter(m => {
+      const antes = mia.slice(0, m.index), sig = mia.slice(m.index + m[0].length);
+      return !/(\^|_|\^\{|_\{|\[|\\(?:[dt]?frac|sqrt)|&#|=")$/.test(antes) && !/\^\{[^}]*$|_\{[^}]*$|<[^>]*$|\\begin\{[^}]*$/.test(antes) && !/^(pt|em|px)/.test(sig) && !(m[0] === "10" && sig[0] === "^") && !/\d(\\,|\\ )$/.test(antes) && m[0].length < 7; });
+    const paso = t => {                                  // diferencia clara (15–20 %): otro redondeo no debe llevar a una respuesta falsa
+      const v = +t, dec = (t.split(".")[1] || "").length, z = 10 ** (/[1-9](0+)$/.exec(t)?.[1].length || 0);
+      return dec ? Math.max(10 ** -dec, +(v * .2).toFixed(dec)) : v < 10 ? 1 : v < 20 ? 2 : Math.max(z, Math.round(v * .15 / z) * z); };
+    const tengo = new Set(nums.map(m => m[0])), salen = [], usadas = new Set([normal(mia)]);
+    const deltas = /k/.test(mia.replace(/\\[a-zA-Z]+/g, "")) ? [1, -1] : [1, 2, -1, 3];     // con «+ kπ», sumar 2 podría dar la misma familia de ángulos
+    const todas = nums.flatMap((m, i) => deltas.map((d, j) => ({ m, v: +m[0] + d * paso(m[0]), o: j * 1000 + hash(id + i + ":" + j) % 1000 })))
+      .filter(x => x.v > 0 && !(x.m[0] === "1" && x.v < 1)).sort((x, y) => x.o - y.o);
+    for (const estricto of [true, false]) for (const { m, v } of todas) {
+      if (salen.length === 4) break;
+      const dec = (m[0].split(".")[1] || "").length, t = dec ? v.toFixed(dec) : String(v);
+      if (estricto && tengo.has(t)) continue;                                                // no repetir un número que ya está en la respuesta
+      const r = mia.slice(0, m.index) + t + mia.slice(m.index + m[0].length);
+      if (/frac\{(\d+)(\\pi)?\}\{\1\}/.test(r) || usadas.has(normal(r))) continue;
+      usadas.add(normal(r)); salen.push(r);
+    }
+    return salen;
+  }
   /** Opciones de un ejercicio de la tarea: { ops: [html] | null (letras del libro), r: letra correcta, o: cuántas }. */
   function opcionesTar(n, p) {
     if (p.r) return { ops: null, r: p.r, o: p.o || 5 };
@@ -400,7 +428,7 @@
     const t = TXT.get(p.id), mia = t?.resp || "", vistas = new Set([normal(mia)]);
     const cand = cap(n).propuestos.filter(q => q.rf && q.id !== p.id).map(q => ({ q, r: TXT.get(q.id)?.resp || "" })).filter(x => x.r)
       .sort((a, b) => (a.q.s !== p.s) - (b.q.s !== p.s) || Math.abs(a.r.length - mia.length) - Math.abs(b.r.length - mia.length) || hash(p.id + a.q.id) - hash(p.id + b.q.id));
-    const otras = [];
+    const otras = parecidas(mia, p.id); otras.forEach(x => vistas.add(normal(x)));
     for (const x of cand) { if (otras.length === 4) break; if (!vistas.has(normal(x.r))) { vistas.add(normal(x.r)); otras.push(x.r); } }
     otras.sort((a, b) => hash(p.id + a) - hash(p.id + b));
     const k = hash(p.id) % (otras.length + 1);
