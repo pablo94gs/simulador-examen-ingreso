@@ -33,5 +33,24 @@ window.UG_CURSOS = {
    "Química del carbono e hidrocarburos",
    "Funciones orgánicas, biomoléculas y polímeros"
   ]
+ },
+ "mat": {
+  "tit": "Matemáticas",
+  "caps": [
+   "Lógica proposicional",
+   "Conjuntos",
+   "Números reales, potencias y radicales",
+   "Intervalos y valor absoluto",
+   "Exponentes y logaritmos",
+   "Polinomios y factorización",
+   "Ecuaciones, inecuaciones y sistemas",
+   "Funciones",
+   "Límites y continuidad",
+   "Derivadas e integrales",
+   "Vectores y geometría analítica",
+   "Progresiones y matemática financiera",
+   "Trigonometría",
+   "Estadística y probabilidad"
+  ]
  }
 };
