@@ -11,6 +11,11 @@
     { k: "fis", n: "Física", curso: "Física", sim: "fisica", lec: "fis_curso_lecciones_v1", tar: "fis_curso_tarea_v1_15",
       caps: ["Sistema de Unidades", "Vectores", "Cinemática en una Dimensión", "Cinemática en dos dimensiones", "Dinámica de la Partícula", "Trabajo y Energía", "Temperatura y Calor"] },
   ];
+  for (const [m, c] of Object.entries(window.UG_CURSOS || {}))
+    MATERIAS.push({ k: "ug_" + m, ug: m, n: `${c.tit} · Universidad de Guayaquil`, curso: c.tit, lec: `ugc_${m}_curso_lecciones_v1`, tar: `ugc_${m}_curso_tarea_v1_15`, caps: c.caps });
+  // Las materias de la UG salen si el estudiante ya entró al curso o si son del examen de alguna carrera que eligió.
+  const visible = m => { if (!m.ug) return true; if (leer("curso_avance_v1", {})[m.k]) return true;
+    const e = leer("aula_eleccion_v2", {}); return (e.u || []).includes("ug") && (window.CARRERAS || []).some(c => (e.c || []).includes(c.id) && window.UG_BLOQUES[c.b]?.materias.includes(m.ug)); };
   const media = l => { l = l.filter(x => x !== null && x !== undefined); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
   const num = x => x === null ? "—" : String(Math.round(x * 10) / 10).replace(".", ",");
   const color = x => x === null ? "" : x >= 70 ? "n-bien" : x >= 50 ? "n-medio" : "n-mal";
@@ -38,15 +43,15 @@
       return `<tr><td class="cap"><b>${c.n}.</b> ${esc(c.t)}${antes.length ? `<small>Intentos anteriores · ${antes.join(" · ")}</small>` : ""}${c.pend ? `<small>Lección: faltan ${c.pend} ejercicios de cuaderno por comparar</small>` : ""}</td>
         <td>${a && a.te ? `${a.e} de ${a.te}` : "—"}</td><td>${a ? tiempo(a.s) : "—"}</td><td>${a && a.pr ? `${a.ok} de ${a.pr}` : "—"}</td>${celda(c.tarea)}${celda(c.lec)}${celda(c.prom)}</tr>`; }).join("");
     return `<section class="seccion notas-m"><h3>${d.n}</h3>
-      <div class="fichas notas-f"><div class="ficha"><b class="${color(d.pc)}">${num(d.pc)}</b><span>promedio del curso</span></div><div class="ficha"><b class="${color(d.ps)}">${num(d.ps)}</b><span>promedio de simuladores (${d.sims.length})</span></div>
-        <div class="ficha"><b class="${color(d.pg)}">${num(d.pg)}</b><span>promedio general de ${d.n}</span></div></div>
+      <div class="fichas notas-f"><div class="ficha"><b class="${color(d.pc)}">${num(d.pc)}</b><span>promedio del curso</span></div>${d.sim ? `<div class="ficha"><b class="${color(d.ps)}">${num(d.ps)}</b><span>promedio de simuladores (${d.sims.length})</span></div>
+        <div class="ficha"><b class="${color(d.pg)}">${num(d.pg)}</b><span>promedio general de ${d.n}</span></div>` : ""}</div>
       <h4>Curso de ${esc(d.curso)}</h4>
       <div class="desliza-t"><table class="intentos notas-t"><thead><tr><th>Capítulo</th><th>Ejercicios estudiados</th><th>Tiempo de estudio</th><th>Aciertos al practicar</th><th>Tarea</th><th>Lección</th><th>Promedio</th></tr></thead>
         <tbody>${filas}</tbody><tfoot><tr><td colspan="4">Promedio del curso</td>${celda(media(d.caps.map(c => c.tarea)))}${celda(media(d.caps.map(c => c.lec)))}${celda(d.pc)}</tr></tfoot></table></div>
-      <h4>Simuladores de examen de ${d.n}</h4>${tablaSim(d.sims)}</section>`;
+      ${d.sim ? `<h4>Simuladores de examen de ${d.n}</h4>${tablaSim(d.sims)}` : ""}</section>`;
   }
   function pintar() {
-    const ds = MATERIAS.map(datos), cg = leer("cg_historial_v1", []).map(x => ({ f: x.f, nota: x.a, det: `${x.a} de 100`, t: x.t })), pcg = media(cg.map(x => x.nota));
+    const ds = MATERIAS.filter(visible).map(datos), cg = leer("cg_historial_v1", []).map(x => ({ f: x.f, nota: x.a, det: `${x.a} de 100`, t: x.t })), pcg = media(cg.map(x => x.nota));
     $("notas-cuerpo").innerHTML = `<div class="notas-cab"><div><h2 class="titulo" style="margin-bottom:6px">Calificaciones</h2>
         <p class="origen" style="margin:0">Todas las notas son sobre 100. Al ${fecha(Date.now())}.</p></div>
         <div class="acciones" style="margin:0"><button class="btn fuerte" id="notas-imprimir">Imprimir o guardar en PDF</button></div></div>

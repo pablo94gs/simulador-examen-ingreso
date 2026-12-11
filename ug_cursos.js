@@ -1,0 +1,1 @@
+window.UG_CURSOS = {};

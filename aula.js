@@ -10,6 +10,9 @@
     mat: { tit: "Fundamentos de Matemáticas", indice: "indice", txt: "txt_c", k: ["aula_hechos_v1", "aula_lecciones_v1", "curso_lecciones_v2", "curso_tarea_v1"] },
     fis: { tit: "Física", indice: "fis_indice", txt: "fis_txt_c", k: ["fis_hechos_v1", "fis_lecciones_v1", "fis_curso_lecciones_v1", "fis_curso_tarea_v1"] },
   };
+  // Cursos de la Universidad de Guayaquil con la misma estructura (ug_cursos.js, generado por cifrar.py): lección de 30 minutos.
+  for (const [m, c] of Object.entries(window.UG_CURSOS || {}))
+    CURSOS["ug_" + m] = { tit: c.tit, indice: "ugc_" + m, txt: `ugc_${m}_c`, min: 30, pool: 15, ug: m, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `ugc_${m}_${x}_v1`) };
   const LIBROS = {};
   let CUR = "mat", HECHOS, HISTL, CLEC, CTAR;
   let llave = null, LIBRO = null, lec = null, tic = null, vigia = null;
@@ -46,6 +49,10 @@
     const b = bytes(await traer(nombre));
     return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.subarray(0, 12) }, k, b.subarray(12));
   }
+  function ordenar(libro) {                       // los ejercicios anteriores al primer tema se agrupan en el primero
+    for (const c of libro) { const primero = c.secciones[0][0]; for (const x of [...c.ejemplos, ...c.propuestos]) x.s ??= primero; }
+    return libro;
+  }
   /** Devuelve "" si el código abre el aula, o el mensaje de error. */
   async function abrirCon(codigo) {
     if (!window.crypto || !crypto.subtle) return "Este navegador no permite abrir el aula desde aquí. Entra por la página publicada en internet.";
@@ -54,11 +61,7 @@
     catch (e) { return e instanceof TypeError ? "No se pudo descargar el aula. Revisa tu conexión e inténtalo de nuevo." : "Código incorrecto."; }
     llave = k; LIBROS.mat = JSON.parse(new TextDecoder().decode(datos));
     try { LIBROS.fis = JSON.parse(new TextDecoder().decode(await descifrar(CURSOS.fis.indice, k))); } catch { LIBROS.fis = null; }
-    for (const c of [...LIBROS.mat, ...(LIBROS.fis || [])]) {                       // los ejemplos anteriores al primer tema se agrupan en el primero
-      const primero = c.secciones[0][0];
-      for (const e of c.ejemplos) e.s ??= primero;
-      for (const p of c.propuestos) p.s ??= primero;
-    }
+    for (const l of [LIBROS.mat, LIBROS.fis || []]) ordenar(l);
     try { sessionStorage.setItem(SES, codigo); } catch {}
     return "";
   }
@@ -143,7 +146,7 @@
   //   3) Lección: 10 preguntas al azar, 50 minutos (opción múltiple; si faltan, ejercicios de cuaderno con autoevaluación).
   // Las notas (tarea y lección) y el resumen de avance los lee el módulo de calificaciones (notas.js).
   const VID = window.AULA_VIDEOS || {};
-  const PREG_LEC = 10, MIN_LEC = 50, MAX_POOL = 40, PREG_TAR = 15, MAX_MB = 20;
+  const PREG_LEC = 10, minLec = () => CURSOS[CUR].min || 50, maxPool = () => CURSOS[CUR].pool || 40, PREG_TAR = 15, MAX_MB = 20;
   let clec = null, ctic = null;                  // lección de capítulo en curso (número de capítulo)
   const lecciones = () => leer(CLEC, {});
   const tareaHecha = () => new Set(leer(CTAR, []));          // ejercicios resueltos que el estudiante marcó como estudiados
@@ -165,7 +168,7 @@
     const nF = Math.min(F.length, PREG_TAR - nR); nR = Math.min(R.length, PREG_TAR - nF);
     const dada = new Set(tareas()[n]?.ids || []);      // tarea ya empezada: conserva sus ejercicios aunque el capítulo haya crecido
     const tarea = dada.size ? c.propuestos.filter(p => dada.has(p.id)) : enOrden([...repartir(F, nF), ...repartir(R, nR)]), enTar = new Set(tarea.map(p => p.id));
-    let pool = repartir(R.filter(p => !enTar.has(p.id)), MAX_POOL);
+    let pool = repartir(R.filter(p => !enTar.has(p.id)), maxPool());
     if (pool.length < PREG_LEC) pool = pool.concat(repartir(base.filter(p => !p.r && !enTar.has(p.id) && (p.hr || p.cu || p.rf)), PREG_LEC - pool.length));
     if (pool.length < PREG_LEC) pool = pool.concat(repartir(tarea, PREG_LEC - pool.length));      // capítulo con pocos propuestos: la lección repasa la tarea
     const enLec = new Set(pool.map(p => p.id));
@@ -231,15 +234,15 @@
     const sig = act ? pendienteDe(act, h, L, T, TT) : null;
     pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Curso</div><h2>${esc(TIT())}</h2>
         <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}, todos abiertos. En cada uno: <b>1)</b> estudia los temas ejercicio por ejercicio (cada uno abre el siguiente),
-        <b>2)</b> haz la tarea de ${PREG_TAR} ejercicios (subes tu desarrollo en foto o PDF y marcas la respuesta final) y <b>3)</b> rinde la lección (${PREG_LEC} preguntas, ${MIN_LEC} minutos).</p></div>
+        <b>2)</b> haz la tarea de ${PREG_TAR} ejercicios (subes tu desarrollo en foto o PDF y marcas la respuesta final) y <b>3)</b> rinde la lección (${PREG_LEC} preguntas, ${minLec()} minutos).</p></div>
         ${sig ? `<button class="btn ambar" data-acc="${sig}">${a ? `Continuar con el capítulo ${act}` : "Empezar el curso"} →</button>` : `<b>¡Curso completo!</b>`}
-        <div class="barra-av"><span>Avance del libro</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div></section>
+        <div class="barra-av"><span>Avance del curso</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div></section>
       <section class="seccion" style="margin-top:0"><h3>Capítulos</h3><div class="materias">${tarjetas}</div></section>
       <section class="seccion"><h3>Mis calificaciones</h3>
         <div class="aviso"><span>Tus notas de tareas y lecciones por capítulo, las de los simuladores y tu promedio.</span>
         <button class="btn fuerte" data-ir="notas">Ver mis calificaciones</button></div></section>
       <section class="seccion"><h3>Simulador de lecciones libre</h3>
-        <div class="aviso"><span>Arma una lección con ejercicios de opción múltiple al azar del libro: tú eliges los temas, cuántas preguntas y cuánto tiempo.</span>
+        <div class="aviso"><span>Arma una lección con ejercicios de opción múltiple al azar del curso: tú eliges los temas, cuántas preguntas y cuánto tiempo.</span>
         <button class="btn fuerte" data-acc="leccion">Armar una lección</button></div></section>`, `Curso · ${TIT()}`);
   }
 
@@ -272,7 +275,7 @@
     if (!p.pool.length) return `<div class="lec-cap"><div><h3>3️⃣ Lección del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: el libro no trae
       respuestas de este capítulo.</span></div></div>`;
     const enCurso = l?.ids && !l.fin;
-    return `<div class="lec-cap"><div><h3>${nota !== null ? "✅" : "3️⃣"} Lección del capítulo ${n}</h3><span class="origen" style="margin:0">${PREG_LEC} preguntas al azar · ${MIN_LEC} minutos.
+    return `<div class="lec-cap"><div><h3>${nota !== null ? "✅" : "3️⃣"} Lección del capítulo ${n}</h3><span class="origen" style="margin:0">${PREG_LEC} preguntas al azar · ${minLec()} minutos.
       Al entregarla ves tu nota y el solucionario.${nota !== null ? ` <b>Tu nota: ${nota}/100.</b>` : enCurso ? " <b>Tienes una lección en curso: el tiempo sigue corriendo.</b>" : ""}</span></div>
       <button class="btn ${nota === null && pendienteDe(n) === `lec:${n}` ? "ambar" : ""}" data-acc="lec:${n}">${nota !== null ? "Ver mi lección" : enCurso ? "Continuar la lección" : "Ir a la lección"} →</button></div>`;
   }
@@ -569,7 +572,7 @@
     return { ok, n: ps.length || 1 };
   }
   function guardarLec(n, l) { const L = lecciones(); if (l) L[n] = l; else delete L[n]; guardar(CLEC, L); }
-  const quedaCap = l => MIN_LEC * 60 - (Date.now() - l.inicio) / 1000;
+  const quedaCap = l => minLec() * 60 - (Date.now() - l.inicio) / 1000;
   function relojCap() {
     const l = clec && lecciones()[clec];
     if (!l || l.fin) { parar(); return; }
@@ -592,14 +595,14 @@
       pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Lección"]]) + `<h2 class="titulo">Lección del capítulo ${n}: ${esc(c.titulo)}</h2>
         <div class="instrucciones"><ul>
           <li><b>${PREG_LEC} preguntas</b> elegidas al azar de los ejercicios del capítulo.</li>
-          <li>Tienes <b>${MIN_LEC} minutos</b>. El tiempo empieza al tocar «Empezar» y sigue corriendo aunque cierres la página; al terminarse, la lección se entrega sola.</li>
+          <li>Tienes <b>${minLec()} minutos</b>. El tiempo empieza al tocar «Empezar» y sigue corriendo aunque cierres la página; al terminarse, la lección se entrega sola.</li>
           <li>En las de opción múltiple marca tu respuesta. Las de «resolver en el cuaderno» márcalas cuando las tengas y, al entregar, compara con la solución.</li>
           <li>Al entregar verás tu nota y el solucionario.</li></ul></div>
         <div class="acciones"><button class="btn ambar" data-acc="cempezar:${n}" style="font-size:1.05rem;padding:13px 24px">Empezar la lección</button>
           <button class="btn" data-acc="cap:${n}">Volver al capítulo</button></div>`, `Lección · Capítulo ${n}`);
       return;
     }
-    if (!l.fin && quedaCap(l) <= 0) { l.fin = l.inicio + MIN_LEC * 60000; l.porTiempo = true; guardarLec(n, l); }
+    if (!l.fin && quedaCap(l) <= 0) { l.fin = l.inicio + minLec() * 60000; l.porTiempo = true; guardarLec(n, l); }
     const ps = preguntasDe(n, l);
     if (!l.fin) {
       clec = n;
@@ -647,7 +650,7 @@
       if (!confirm((faltan ? `Te falta${faltan === 1 ? "" : "n"} ${faltan} por responder. ` : "") + "¿Entregar la lección? Ya no podrás cambiar tus respuestas.")) return;
     }
     parar();
-    l.fin = Math.min(Date.now(), l.inicio + MIN_LEC * 60000); l.porTiempo = !!porTiempo; l.auto = {};
+    l.fin = Math.min(Date.now(), l.inicio + minLec() * 60000); l.porTiempo = !!porTiempo; l.auto = {};
     guardarLec(n, l); leccionCap(n);
   }
 
@@ -670,7 +673,7 @@
           <label class="campo">Tiempo (minutos)<input type="number" id="lec-min" min="1" max="300" value="30"></label>
           <p class="origen" id="lec-disp"></p>
           <button class="btn fuerte" data-acc="empezar" id="lec-ir" style="width:100%;margin-top:6px">Empezar la lección</button>
-          <p class="origen">Todas las preguntas son de opción múltiple, tomadas al azar de los ejercicios del libro. Al entregar ves tu calificación y el solucionario de la lección.</p></section></div>
+          <p class="origen">Todas las preguntas son de opción múltiple, tomadas al azar de los ejercicios del curso. Al entregar ves tu calificación y el solucionario de la lección.</p></section></div>
       ${hist.length ? `<section class="seccion"><h3>Tus últimas lecciones</h3><table class="intentos"><thead><tr><th>Fecha</th><th>Temas</th><th>Aciertos</th><th>Calificación</th><th>Tiempo</th></tr></thead><tbody>
         ${hist.slice(0, 8).map(i => `<tr><td>${new Date(i.f).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</td><td>${i.temas}</td><td>${i.a} de ${i.n}</td><td><b>${Math.round(i.a / i.n * 100)}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("")}</tbody></table></section>` : ""}`, "Simulador de lecciones");
     disponibles();
@@ -892,7 +895,12 @@
   }
   const ugSeguro = pr => pr.catch(() => pintar(`<h2 class="titulo">Curso en preparación</h2><p class="origen">Este material todavía se está preparando o no se pudo descargar. Revisa tu conexión o vuelve a intentarlo más tarde.</p>
     <div class="acciones"><button class="btn" id="ug-volver">Volver a mi preparación</button></div>`, "Aula virtual"));
-  function irUG(dest) { ugSeguro(dest.materia ? ugCurso(dest.ug, dest.materia) : ugSimConfig(dest.ug)); }
+  async function ugCapitulos(m) {                   // materia con curso completo (ejemplos, tarea y lección)
+    const k = "ug_" + m;
+    LIBROS[k] ??= ordenar(JSON.parse(new TextDecoder().decode(await descifrar(CURSOS[k].indice, llave))));
+    usar(k); portada();
+  }
+  function irUG(dest) { ugSeguro(dest.materia && CURSOS["ug_" + dest.materia] ? ugCapitulos(dest.materia) : dest.materia ? ugCurso(dest.ug, dest.materia) : ugSimConfig(dest.ug)); }
 
   // ---------- eventos ----------
   cuerpo.addEventListener("click", e => {
@@ -972,7 +980,7 @@
     else if (acc === "tquitar") quitarArch(+a, +c);
     else if (acc === "cempezar") empezarCap(+a);
     else if (acc === "centregar") entregarCap(+a, false);
-    else if (acc === "crepetir") { if (confirm("¿Repetir la lección? Tendrás otras " + PREG_LEC + " preguntas y " + MIN_LEC + " minutos; contará la nota nueva y la anterior queda en el historial.")) { const l = lecciones()[a]; guardarLec(a, { prev: [...(l?.prev || []), ...(l?.fin ? [{ f: l.fin, nota: notaLec(+a) }] : [])] }); leccionCap(+a); } }
+    else if (acc === "crepetir") { if (confirm("¿Repetir la lección? Tendrás otras " + PREG_LEC + " preguntas y " + minLec() + " minutos; contará la nota nueva y la anterior queda en el historial.")) { const l = lecciones()[a]; guardarLec(a, { prev: [...(l?.prev || []), ...(l?.fin ? [{ f: l.fin, nota: notaLec(+a) }] : [])] }); leccionCap(+a); } }
     else if (acc === "leccion") configurar();
     else if (acc === "sel") { cuerpo.querySelectorAll("[data-tema]:not(:disabled)").forEach(i => i.checked = a === "todo"); disponibles(); }
     else if (acc === "empezar") empezar();
