@@ -69,5 +69,22 @@ window.UG_CURSOS = {
    "Literatura hispanoamericana y ecuatoriana",
    "La oración y vicios del lenguaje"
   ]
+ },
+ "fis": {
+  "tit": "Física",
+  "caps": [
+   "Movimiento (cinemática)",
+   "Fuerzas, vectores y equilibrio",
+   "Leyes de Newton y dinámica",
+   "Gravitación",
+   "Electricidad y magnetismo",
+   "Trabajo y energía",
+   "Calor y termodinámica",
+   "Ondas, sonido y luz",
+   "Método científico y medición",
+   "Movimiento armónico simple",
+   "Cálculo diferencial e integral",
+   "Física moderna"
+  ]
  }
 };
