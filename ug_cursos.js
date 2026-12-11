@@ -86,5 +86,24 @@ window.UG_CURSOS = {
    "Cálculo diferencial e integral",
    "Física moderna"
   ]
+ },
+ "mat4": {
+  "tit": "Fundamentos de Matemáticas",
+  "caps": [
+   "Números reales, potencias, radicales y logaritmos",
+   "Polinomios y factorización",
+   "Ecuaciones, inecuaciones y sistemas",
+   "Funciones",
+   "Estadística",
+   "Probabilidad y combinatoria",
+   "Límites y continuidad",
+   "Derivadas y aplicaciones",
+   "Vectores y geometría analítica plana",
+   "Progresiones y matemática financiera",
+   "Trigonometría y geometría plana",
+   "Integrales",
+   "Matrices, sistemas e inecuaciones lineales",
+   "Geometría en el espacio"
+  ]
  }
 };
