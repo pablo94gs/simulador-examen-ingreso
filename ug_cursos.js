@@ -18,5 +18,20 @@ window.UG_CURSOS = {
    "Sistemas de control, reproducción y salud",
    "Recursos y desarrollo sostenible"
   ]
+ },
+ "qui": {
+  "tit": "Química",
+  "caps": [
+   "Química, materia y medición",
+   "Estructura atómica",
+   "Tabla periódica y enlace químico",
+   "Nomenclatura inorgánica",
+   "Reacciones químicas, balanceo y redox",
+   "Mol y estequiometría",
+   "Disoluciones, ácidos y bases",
+   "Gases, cinética y equilibrio",
+   "Química del carbono e hidrocarburos",
+   "Funciones orgánicas, biomoléculas y polímeros"
+  ]
  }
 };
