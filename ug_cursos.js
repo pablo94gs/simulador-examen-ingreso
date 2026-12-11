@@ -123,5 +123,24 @@ window.UG_CURSOS = {
    "Manejo financiero y evaluación del proyecto",
    "Beneficios, riesgos y emprendimiento juvenil"
   ]
+ },
+ "soc": {
+  "tit": "Sociedad y cultura",
+  "caps": [
+   "Historia y cultura: conceptos básicos",
+   "Prehistoria",
+   "Civilizaciones fluviales de la Antigüedad",
+   "Grecia, Roma y los hebreos",
+   "Edad Media: Bizancio, cristiandad e islam",
+   "Renacimiento, Reforma, Ilustración y Revolución francesa",
+   "Sistemas económicos, ideologías y revoluciones contemporáneas",
+   "América precolombina, conquista y Colonia",
+   "Independencia y repúblicas: América Latina y Ecuador",
+   "Ciudadanía, derechos y democracia",
+   "El Estado y las funciones del Estado ecuatoriano",
+   "Igualdad, representación y deliberación",
+   "Plurinacionalidad, interculturalidad y constituciones",
+   "Filosofía, ética, estética y lógica"
+  ]
  }
 };
