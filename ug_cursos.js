@@ -105,5 +105,23 @@ window.UG_CURSOS = {
    "Matrices, sistemas e inecuaciones lineales",
    "Geometría en el espacio"
   ]
+ },
+ "emp": {
+  "tit": "Emprendimiento y gestión",
+  "caps": [
+   "Conceptos financieros y costos",
+   "Cultura tributaria y contabilidad",
+   "Cuentas y estados financieros",
+   "RUC, impuestos y sistema tributario",
+   "El emprendimiento y el emprendedor",
+   "Investigación de campo y estadística",
+   "Administración y gestión",
+   "Responsabilidad social y ética",
+   "Conceptos básicos de economía",
+   "El proyecto: idea, producto y costos",
+   "El mercado y la publicidad",
+   "Manejo financiero y evaluación del proyecto",
+   "Beneficios, riesgos y emprendimiento juvenil"
+  ]
  }
 };
