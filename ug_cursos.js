@@ -52,5 +52,22 @@ window.UG_CURSOS = {
    "Trigonometría",
    "Estadística y probabilidad"
   ]
+ },
+ "len": {
+  "tit": "Lenguaje",
+  "caps": [
+   "Significado de las palabras",
+   "Argumentación y párrafos del ensayo",
+   "Ortografía, acentuación y puntuación",
+   "El texto: propiedades, conectores y tipologías",
+   "Internet, cultura digital y fuentes",
+   "Épica, teatro clásico y adaptaciones",
+   "Lectura y comprensión",
+   "Comunicación y funciones del lenguaje",
+   "Formación de palabras",
+   "Variedades lingüísticas y diglosia",
+   "Literatura hispanoamericana y ecuatoriana",
+   "La oración y vicios del lenguaje"
+  ]
  }
 };
