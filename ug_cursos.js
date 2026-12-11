@@ -142,5 +142,19 @@ window.UG_CURSOS = {
    "Plurinacionalidad, interculturalidad y constituciones",
    "Filosofía, ética, estética y lógica"
   ]
+ },
+ "exp": {
+  "tit": "Expresión visual",
+  "caps": [
+   "Percepción visual y Gestalt",
+   "Composición visual",
+   "Luz, color y movimiento",
+   "Comunicación visual y semiótica",
+   "Diseño, marca y publicidad",
+   "Producciones artísticas plásticas: el dibujo",
+   "La figura humana, el rostro y el retrato",
+   "Arte, matemáticas y geometría",
+   "Artes gráficas y grabado"
+  ]
  }
 };
