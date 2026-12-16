@@ -237,7 +237,7 @@
     const une = l => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0], elige = c.u.length > 0, ya = window.SIM.elegida?.(c.id);
     return `<article class="voc-car${k ? "" : " uno"}"><header><div class="voc-pct" style="--p:${p}"><b>${p} %</b></div><div><div class="mini2">${k ? `${k + 1}.ª opción` : "La carrera que más se acerca a tus gustos"}</div>
         <h3>${esc(c.n)}</h3><p>${esc(W[c.id][1])}</p></div></header>
-      <div class="voc-cols"><section><h4>Por qué te la sugerimos</h4>${w.length ? `<p>Tus respuestas muestran interés por ${une(w)}: es lo central de esta carrera.</p>` : ""}
+      <div class="voc-cols"><section><h4>${k < 5 ? "Por qué te la sugerimos" : "Por qué ese porcentaje"}</h4>${w.length ? `<p>Tus respuestas muestran interés por ${une(w)}${k < 5 ? ": es lo central de esta carrera" : ", que también cuenta en esta carrera, pero otras encajan mejor contigo"}.</p>` : ""}
         ${z.favor.length ? `<p class="voc-sub">Lo que respondiste en el test:</p><ul class="voc-ul">${z.favor.map(cita).join("")}</ul>` : ""}
         ${z.contra.length ? `<p class="voc-sub">Piénsalo también: la carrera lo exige y tú respondiste</p><ul class="voc-ul">${z.contra.map(cita).join("")}</ul>` : ""}</section>
       <section><h4>Dónde estudiarla</h4>${universidades(c)}
@@ -248,10 +248,12 @@
     const perfil = Object.entries(LETRA).map(([k, ts]) => { const v = ts.split(" ").map(t => R.T[t]).sort((a, b) => b - a).slice(0, 5); return [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100)]; }).sort((a, b) => b[1] - a[1]);
     const salud = l.filter(([c]) => SALUD.includes(c.id)), fila = ([c, p]) => `<div class="fila-tema"><span>${esc(c.n)}</span><span class="pista"><i style="width:${p}%"></i></span><b>${p} %</b></div>`;
     const plano = l[0][1] < 50;
+    const med = l.findIndex(([c]) => c.id === "medicina");      // si no está entre las cinco primeras, igual tiene su ficha (pedido de Pablo, 16-dic-2026)
     $("test-cuerpo").innerHTML = `<h2 class="titulo" style="margin-bottom:6px">Tus resultados</h2>
       <p class="origen" style="margin:0 0 16px">El porcentaje mide cuánto coinciden tus respuestas con lo que se hace en cada carrera. No mide tu capacidad ni la probabilidad de ingresar.</p>
       ${plano ? `<div class="aviso"><span>Ninguna carrera pasó del 50 %: marcaste pocas cosas que te gusten. Toma estas sugerencias como un punto de partida y repite el test con calma.</span></div>` : ""}
       ${l.slice(0, 5).map(([c, p], k) => ficha(c, p, k, R)).join("")}
+      ${med >= 5 ? `<details class="sol" id="voc-medicina"><summary>¿Y Medicina? Tu afinidad es del ${l[med][1]} %: mira por qué y dónde estudiarla</summary>${ficha(l[med][0], l[med][1], med, R)}</details>` : ""}
       <section class="seccion"><h3>Medicina y carreras de la salud</h3><p class="origen">Tu afinidad con cada una, te haya salido o no entre las cinco primeras.</p><div class="por-tema">${salud.map(fila).join("")}</div></section>
       <section class="seccion"><h3>Tu perfil</h3><div class="perfil">${perfil.slice(0, 2).map(([k]) => `<div class="ficha"><b>${PERFIL[k][0]}</b><span>${PERFIL[k][1]}</span></div>`).join("")}</div>
         <div class="por-tema" style="margin-top:16px">${perfil.map(([k, p]) => `<div class="fila-tema"><span>${PERFIL[k][0]}</span><span class="pista"><i style="width:${p}%"></i></span><b>${p} %</b></div>`).join("")}</div></section>
