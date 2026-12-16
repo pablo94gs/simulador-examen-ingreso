@@ -587,7 +587,7 @@
   </form>
 </dialog>
 
-<script src="banco.js?v=20261235"></script>
+<script src="banco.js?v=20261240"></script>
 <script src="videos.js?v=20261215"></script>
 <script src="universidades.js?v=20261208c"></script>
 <script src="ug_cursos.js?v=20261238"></script>
@@ -924,7 +924,10 @@
   });
   $("btn-empezar").onclick = () => empezar(materiaElegida, temasElegidos());
   $("aula-salir").onclick = () => { if (window.AULA.salir()) inicio(); };
-  $("btn-continuar").onclick = () => { ex = leer(CLAVE, null); if (ex) abrirExamen(); };
+  $("btn-continuar").onclick = () => { ex = leer(CLAVE, null); if (!ex) return;
+    // si una pregunta se retiró del banco con el examen a medias, se cambia por otra
+    ex.ids.forEach((id, i) => { if (!pregunta(id)) { ex.ids[i] = armar(ex.materia, ex.temas).ids.find(x => !ex.ids.includes(x)); delete ex.resp[i]; } });
+    guardar(CLAVE, ex); abrirExamen(); };
   $("btn-descartar").onclick = () => { borrar(CLAVE); inicio(); };
   $("p-opciones").onclick = e => { const b = e.target.closest(".opcion"); if (b) responder(b.dataset.l); };
   $("mapa").onclick = e => { const b = e.target.closest("button"); if (b) ir(+b.dataset.i); };
@@ -961,7 +964,7 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261239";</script>
+<script>window.AULA_V = "20261240";</script>
 <script src="aula.js?v=20261224"></script>
 <script src="notas.js?v=20261224"></script>
 <script src="test.js?v=20261239"></script>
