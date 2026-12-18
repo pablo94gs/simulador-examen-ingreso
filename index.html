@@ -21,6 +21,33 @@
 
   /* ---------- inicio ---------- */
   .portada { background: var(--azul); color: #fff; padding: 56px 0 48px; }
+  /* logotipo «Aula virtual» (letra Bungee, licencia OFL: fuentes/OFL-Bungee.txt) */
+  @font-face { font-family: "Bungee"; src: url(fuentes/Bungee-Regular.ttf) format("truetype"); font-display: swap; }
+  .portada-logo { background: radial-gradient(ellipse at 20% 0%, #1E5FA8 0%, transparent 60%), var(--azul); padding: 64px 0 54px; }
+  .marca { display: flex; align-items: center; gap: clamp(14px, 3vw, 26px); margin: 6px 0 22px; }
+  .marca-icono { flex: none; width: clamp(64px, 13vw, 104px); aspect-ratio: 1; border-radius: 26%; display: grid; place-items: center;
+    background: linear-gradient(145deg, #F2A20C, #FFCE4A); box-shadow: 0 7px 0 #8A5A00, 0 18px 34px rgba(0,0,0,.45); }
+  .marca-icono svg { width: 68%; }
+  .marca h1 { font-family: "Bungee", Impact, "Arial Black", sans-serif; font-weight: 400; font-size: clamp(2.3rem, 8.6vw, 5.2rem); line-height: .95;
+    margin: 0; max-width: none; letter-spacing: .01em; text-shadow: 0 5px 0 #062544, 0 14px 30px rgba(0,0,0,.5); }
+  .marca h1 span { display: inline-block; background: linear-gradient(180deg, #FFD966 10%, #F2A20C 90%); -webkit-background-clip: text; background-clip: text;
+    color: transparent; text-shadow: none; filter: drop-shadow(0 5px 0 #8A5A00) drop-shadow(0 12px 22px rgba(0,0,0,.45)); }
+  .prep-botones { display: flex; flex-wrap: wrap; gap: 14px; }
+  .prep-op { flex: 1 1 260px; text-align: left; border-radius: 16px; padding: 18px 20px; cursor: pointer; font: inherit; border: 2px solid var(--linea); background: var(--papel); color: var(--tinta);
+    transition: transform .15s, box-shadow .15s, border-color .15s; }
+  .prep-op:hover, .prep-op:focus-visible { transform: translateY(-2px); border-color: var(--azul2); box-shadow: 0 14px 30px -18px rgba(20,33,61,.6); }
+  .prep-op b { display: block; font-size: 1.25rem; color: var(--azul); margin-bottom: 4px; }
+  .prep-op span { color: var(--suave); font-size: .95rem; }
+  .prep-op.completa { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .prep-op.completa b { color: var(--ambar); }
+  .prep-op.completa span { color: #DCE6F3; }
+  .modo { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .modo .sello-modo { background: var(--ambar); color: #2A1B00; font-weight: 800; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+  .modo .btn { padding: 6px 12px; font-size: .9rem; background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
+  .modo .btn:hover { background: rgba(255,255,255,.12); border-color: #fff; }
+  .materia.cerrada { cursor: not-allowed; opacity: .62; filter: grayscale(.5); }
+  .materia.cerrada:hover { transform: none; box-shadow: none; border-color: var(--linea); }
+  #dlg-codigo label { display: block; font-weight: 700; margin: 12px 0 4px; }
   .portada .mini { font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; opacity: .75; font-weight: 700; }
   .portada h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); margin: 14px 0 16px; max-width: 20ch; }
   .portada p { font-size: 1.1rem; max-width: 56ch; margin: 0; opacity: .92; }
@@ -192,7 +219,7 @@
   .casilla { margin: 8px 0; }
   .cuenta { color: var(--suave); font-weight: 400; margin-left: 4px; } .apagado { color: #A0A7B5; cursor: default !important; }
   .campo { display: grid; gap: 6px; font-weight: 600; margin-bottom: 12px; font-size: .93rem; }
-  .campo input, .campo textarea, #codigo { font: inherit; padding: 10px 12px; border: 1.5px solid var(--linea); border-radius: 10px; width: 100%; background: #fff; color: var(--tinta); }
+  .campo input, .campo textarea, #codigo, #acc-usuario { font: inherit; padding: 10px 12px; border: 1.5px solid var(--linea); border-radius: 10px; width: 100%; background: #fff; color: var(--tinta); }
   .tuya { background: #F4F6FA; border-radius: 10px; padding: 10px 14px; margin: 14px 0 6px; white-space: pre-wrap; }
   .error { color: var(--rojo); font-weight: 700; }
   .examen-pas { padding: 18px 20px; gap: 6px; } .examen-pas h2 { font-size: 1.15rem; } .examen-pas.sin h2 { color: var(--suave); }
@@ -386,10 +413,13 @@
 
 <!-- ============ INICIO ============ -->
 <main id="vista-inicio">
-  <section class="portada">
+  <section class="portada portada-logo">
     <div class="ancho">
+      <div class="marca">
+        <div class="marca-icono" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 10 2 24l30 14 24-11v17h5V24z" fill="#0B3D6E"/><path d="M14 34v10c0 6 8 10 18 10s18-4 18-10V34L32 42z" fill="#0B3D6E"/></svg></div>
+        <h1>Aula <span>virtual</span></h1>
+      </div>
       <div class="mini">Preparación para el ingreso a la universidad</div>
-      <h1>Aula virtual</h1>
       <p>Elige la universidad a la que quieres entrar y tu carrera: aquí encuentras los simuladores de examen, los exámenes pasados resueltos en video y el curso interactivo para prepararte.</p>
     </div>
   </section>
@@ -411,7 +441,13 @@
         </div>
       </div>
       <div class="chips" id="elegidas" style="margin:14px 0"></div>
-      <button class="btn fuerte" id="btn-ver-prep" hidden style="font-size:1.05rem;padding:13px 24px">Ver mi preparación →</button>
+      <div id="btn-ver-prep" hidden>
+        <h3 style="margin:22px 0 12px">3. Elige tu preparación</h3>
+        <div class="prep-botones">
+          <button class="prep-op" id="btn-demo"><b>Preparación demo</b><span>Entra gratis, sin usuario ni clave, a una parte del material.</span></button>
+          <button class="prep-op completa" id="btn-completa"><b>Preparación completa →</b><span>Todo el material: cursos, tareas, lecciones y simuladores. Entras con tu usuario y clave.</span></button>
+        </div>
+      </div>
     </section>
     <section class="seccion">
       <div class="aviso test-aviso"><span><b>¿Todavía no sabes qué estudiar?</b> Haz el test vocacional: incluye Medicina y las carreras de la salud, te dice qué porcentaje de afinidad tienes con cada carrera, por qué y en qué universidades está.</span>
@@ -431,6 +467,7 @@
       <div class="mini">Tu preparación</div>
       <h1 id="carrera-tit"></h1>
       <p id="carrera-sub"></p>
+      <div class="modo"><span class="sello-modo" id="modo-sello"></span><button class="btn" id="modo-cambiar"></button></div>
     </div>
   </section>
   <div class="ancho">
@@ -579,9 +616,12 @@
 
 <dialog id="dlg-codigo">
   <form id="form-codigo">
-    <h3>Aula interactiva</h3>
-    <p>Escribe tu código de acceso para entrar.</p>
-    <input type="password" id="codigo" inputmode="numeric" autocomplete="off" aria-label="Código de acceso">
+    <h3>Preparación completa</h3>
+    <p>Escribe tu usuario y tu clave para entrar.</p>
+    <label for="acc-usuario">Usuario</label>
+    <input type="text" id="acc-usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="codigo">Clave</label>
+    <input type="password" id="codigo" autocomplete="current-password">
     <p class="error" id="codigo-error" hidden></p>
     <div class="acciones" style="margin-top:16px"><button type="button" class="btn" id="codigo-no">Cancelar</button><button class="btn fuerte" id="codigo-si">Entrar</button></div>
   </form>
@@ -655,7 +695,9 @@
       <td>${NOMBRE[i.m]}</td><td>${i.a} de ${N}</td><td><b>${i.a * 5}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("");
     pintarEleccion();
     const cs = elegidas();
-    if (!cs.length) { ver("inicio"); return; }
+    if (!cs.length || !modo) { ver("inicio"); return; }
+    $("modo-sello").textContent = demo() ? "Preparación demo" : "Preparación completa";
+    $("modo-cambiar").textContent = demo() ? "Ir a la preparación completa" : "Cerrar sesión";
     const donde = elec.u.map(nombreU).join(" y a ");
     $("carrera-logos").innerHTML = elec.u.map(logo).join("");
     $("carrera-tit").textContent = cs.map(c => c.n).join(" · ");
@@ -701,7 +743,15 @@
   const tarjeta = (ir, titulo, texto, accion, extra = "") => ir
     ? `<button class="materia" data-ir="${ir}">${extra}<h2>${titulo}</h2><div class="temas">${texto}</div><div class="ir">${accion}</div></button>`
     : `<div class="materia prox" aria-disabled="true"><span class="candado prox">Próximamente</span><h2>${titulo}</h2><div class="temas">${texto}</div></div>`;
-  const CANDADO = `<span class="candado">🔒 Con código de acceso</span>`;
+  // Preparación «demo» (sin clave) o «completa» (usuario y clave al entrar). En la demo, lo que no incluye aparece con candado y no se abre.
+  const MODO = "aula_modo_v1";
+  let modo = (() => { try { return sessionStorage.getItem(MODO); } catch { return null; } })();
+  const ponerModo = m => { modo = m; try { m ? sessionStorage.setItem(MODO, m) : sessionStorage.removeItem(MODO); } catch {} };
+  const demo = () => modo !== "completa";
+  const CERRADA = `<span class="candado">🔒 Solo en la preparación completa</span>`;
+  const conClave = (ir, titulo, texto, accion) => demo()
+    ? `<div class="materia cerrada" aria-disabled="true" title="Disponible en la preparación completa">${CERRADA}<h2>${titulo}</h2><div class="temas">${texto}</div></div>`
+    : tarjeta(ir, titulo, texto, accion);
   function recursos() {
     // Materias del examen de ESPOL según las carreras elegidas (página oficial «Programa Curricular»).
     const EM = window.ESPOL_MATERIAS || {}, me = new Set(elegidas().filter(c => c.u.includes("espol")).flatMap(c => c.me || []));
@@ -716,16 +766,18 @@
       ${tarjeta("notas", "Mis calificaciones", "Tus notas de cada tarea y lección por capítulo, las de los simuladores de examen y tu promedio en Matemáticas y Física.", "Ver mis calificaciones →")}
       ${tarjeta("cg", "Simulador de examen de Conocimientos generales", "100 preguntas en 1 hora: razonamiento abstracto, lenguaje y razonamiento lógico, con la solución de cada pregunta al entregar.", "Ver las instrucciones →")}
       ${conMat || me.has("fis") ? tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →") : ""}
-      ${conMat ? tarjeta("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 ejercicios y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →", CANDADO) : ""}
-      ${me.has("fis") ? tarjeta("aula:fis", "Aula virtual · Curso de Física", "El libro guía de ESPOL (Física, Bolívar Flores) capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →", CANDADO) : ""}
+      ${conMat ? conClave("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 ejercicios y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
+      ${me.has("fis") ? conClave("aula:fis", "Aula virtual · Curso de Física", "El libro guía de ESPOL (Física, Bolívar Flores) capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
     </div>`;
     const bloques = [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort();
     const ug = bloques.map(b => { const B = UGB[b], para = elegidas().filter(c => c.b === b).map(c => c.n);
       return `<div class="bloque-ug"><div class="mini2">Bloque de conocimiento ${b}</div><h4>${esc(B.nombre)}</h4><p class="origen" style="margin:2px 0 14px">Para ${esc(para.join(", "))}. Materias del examen: ${B.materias.map(m => UGM[m]).join(", ")}.</p>
-        <div class="materias cuatro">${B.materias.map(m => tarjeta(`ug:${b}:${m}`, `Curso de ${UGM[m]}`, (window.UG_CURSOS || {})[m] ? "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos. Incluye las preguntas de la guía de la UG." : "Las preguntas de la guía de estudio de la UG resueltas paso a paso, organizadas por unidades en el orden del temario, con tu avance.", "Entrar al curso →", CANDADO)).join("")}
-        ${tarjeta(`ugsim:${b}`, "Simulacro del bloque", `Preguntas al azar de ${B.materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →", CANDADO)}</div></div>`; }).join("");
+        <div class="materias cuatro">${B.materias.map(m => conClave(`ug:${b}:${m}`, `Curso de ${UGM[m]}`, (window.UG_CURSOS || {})[m] ? "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos. Incluye las preguntas de la guía de la UG." : "Las preguntas de la guía de estudio de la UG resueltas paso a paso, organizadas por unidades en el orden del temario, con tu avance.", "Entrar al curso →")).join("")}
+        ${conClave(`ugsim:${b}`, "Simulacro del bloque", `Preguntas al azar de ${B.materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →")}</div></div>`; }).join("");
+    // Demo de la UG: solo el simulador de pruebas de Matemáticas, Física, Química y Biología.
+    const ugDemo = `<div class="materias cuatro" style="margin-bottom:8px">${tarjeta("ugdemo", "Simulador de pruebas", "Matemáticas, Física, Química y Biología: preguntas al azar de la guía de estudio de la UG, con tiempo y el solucionario al entregar.", "Armar el simulacro →")}</div>`;
     const bloque = (k, html) => elec.u.length > 1 ? `<div class="bloque-uni"><h4>${logo(k)} ${k === "ug" ? "Universidad de Guayaquil" : "ESPOL"}</h4>${html}</div>` : html;
-    return (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", ug) : "");
+    return (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", (demo() ? ugDemo : "") + ug) : "");
   }
   $("unis").onclick = e => { const b = e.target.closest("[data-uni]"); if (!b) return;
     const k = b.dataset.uni; elec.u = elec.u.includes(k) ? elec.u.filter(x => x !== k) : [...elec.u, k].sort(); pintarEleccion(); };
@@ -737,7 +789,30 @@
   $("desp-btn").onclick = () => abrirDesp($("desp-panel").hidden);
   document.addEventListener("click", e => { if (!$("desp-panel").hidden && !e.target.closest("#desp")) abrirDesp(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("desp-panel").hidden) abrirDesp(false); });
-  $("btn-ver-prep").onclick = () => { abrirDesp(false); inicio(); };
+  // ---------- preparación demo o completa ----------
+  const dlgAcc = $("dlg-codigo");
+  function pedirAcceso() {
+    if (window.AULA?.completa()) { ponerModo("completa"); inicio(); return; }
+    $("acc-usuario").value = ""; $("codigo").value = ""; $("codigo-error").hidden = true; dlgAcc.showModal(); $("acc-usuario").focus();
+  }
+  $("btn-demo").onclick = () => { abrirDesp(false); ponerModo("demo"); inicio(); };
+  $("btn-completa").onclick = () => { abrirDesp(false); pedirAcceso(); };
+  $("form-codigo").addEventListener("submit", async e => {
+    e.preventDefault();
+    const u = $("acc-usuario").value.trim(), c = $("codigo").value;
+    if (!u || !c) { $("codigo-error").textContent = "Escribe tu usuario y tu clave."; $("codigo-error").hidden = false; return; }
+    $("codigo-si").disabled = true; $("codigo-error").hidden = true; $("codigo-si").textContent = "Entrando…";
+    const error = await window.AULA.login(u, c);
+    $("codigo-si").disabled = false; $("codigo-si").textContent = "Entrar";
+    if (error) { $("codigo-error").textContent = error; $("codigo-error").hidden = false; $("codigo").select(); return; }
+    dlgAcc.close(); ponerModo("completa"); inicio();
+  });
+  $("codigo-no").onclick = () => dlgAcc.close();
+  $("modo-cambiar").onclick = () => {
+    if (demo()) { pedirAcceso(); return; }
+    if (!confirm("¿Cerrar sesión? Volverás a la página principal.")) return;
+    window.AULA.cerrar(); ponerModo(null); pintarEleccion(); ver("inicio");
+  };
   document.querySelector("#vista-carrera [data-cambiar]").onclick = () => { pintarEleccion(); ver("inicio"); };
 
   // ---------- test de orientación vocacional: ver test.js ----------
@@ -918,6 +993,8 @@
     const b = e.target.closest("[data-ir]");
     if (!b) return;
     const [d, m] = b.dataset.ir.split(":");
+    if (b.closest(".cerrada")) return;
+    if (d === "ugdemo") { window.AULA.demo(); return; }
     if (d === "sim") instrucciones(m); else if (d === "cg") window.CGSIM.abrir(); else if (d === "notas") window.NOTAS.abrir(); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar({ libro: m || "mat" });
     else if (d === "ug" || d === "ugsim") window.AULA.entrar({ ug: +m, materia: d === "ug" ? b.dataset.ir.split(":")[2] : null });
     else inicio();
@@ -960,12 +1037,14 @@
   // ---------- arranque ----------
   const previo = leer(CLAVE, null);
   if (previo && previo.fin) { ex = previo; resultado(); } else inicio();
+  // al recargar en la preparación completa, el aula se vuelve a abrir con el usuario y la clave de esta sesión
+  if (modo === "completa") addEventListener("load", async () => { if (!(await window.AULA.reanudar())) { ponerModo(null); if (!$("vista-carrera").hidden) inicio(); } });
 })();
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261243";</script>
-<script src="aula.js?v=20261224"></script>
+<script>window.AULA_V = "20261244";</script>
+<script src="aula.js?v=20261244"></script>
 <script src="notas.js?v=20261224"></script>
 <script src="test.js?v=20261239"></script>
 <script src="generales.js?v=20261209"></script>

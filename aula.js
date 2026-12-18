@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id), cuerpo = $("aula-cuerpo");
-  const LETRAS = "ABCDE", ANCHO = 915, SES = "aula_codigo_v1";
+  const LETRAS = "ABCDE", ANCHO = 915, SES = "aula_acceso_v2";
   // Dos cursos con el mismo motor: «mat» (Fundamentos de Matemáticas) y «fis» (Física, Bolívar Flores). Cada uno guarda su avance aparte.
   const CURSOS = {
     mat: { tit: "Fundamentos de Matemáticas", indice: "indice", txt: "txt_c", k: ["aula_hechos_v1", "aula_lecciones_v1", "curso_lecciones_v2", "curso_tarea_v1"] },
@@ -39,11 +39,15 @@
     });
   }
   const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  async function derivar(codigo) {
-    const cfg = JSON.parse(await traer("llave"));
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(codigo), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: bytes(cfg.sal), iterations: cfg.iter, hash: "SHA-256" },
+  // «Preparación completa»: la llave del aula viene cifrada con otra derivada del usuario y la clave (llave.js → acceso).
+  async function derivar(usuario, clave) {
+    const a = JSON.parse(await traer("llave")).acceso;
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(`${usuario}\n${clave}`), "PBKDF2", false, ["deriveKey"]);
+    const kek = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: bytes(a.sal), iterations: a.iter, hash: "SHA-256" },
       base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const w = bytes(a.llave);
+    const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: w.subarray(0, 12) }, kek, w.subarray(12));
+    return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   }
   async function descifrar(nombre, k) {
     const b = bytes(await traer(nombre));
@@ -53,16 +57,16 @@
     for (const c of libro) { const primero = c.secciones[0][0]; for (const x of [...c.ejemplos, ...c.propuestos]) x.s ??= primero; }
     return libro;
   }
-  /** Devuelve "" si el código abre el aula, o el mensaje de error. */
-  async function abrirCon(codigo) {
+  /** Devuelve "" si el usuario y la clave abren el aula, o el mensaje de error. */
+  async function abrirCon(usuario, clave) {
     if (!window.crypto || !crypto.subtle) return "Este navegador no permite abrir el aula desde aquí. Entra por la página publicada en internet.";
     let k, datos;
-    try { k = await derivar(codigo); datos = await descifrar("indice", k); }
-    catch (e) { return e instanceof TypeError ? "No se pudo descargar el aula. Revisa tu conexión e inténtalo de nuevo." : "Código incorrecto."; }
+    try { k = await derivar(usuario, clave); datos = await descifrar("indice", k); }
+    catch (e) { return e instanceof TypeError ? "No se pudo descargar el aula. Revisa tu conexión e inténtalo de nuevo." : "Usuario o clave incorrectos."; }
     llave = k; LIBROS.mat = JSON.parse(new TextDecoder().decode(datos));
     try { LIBROS.fis = JSON.parse(new TextDecoder().decode(await descifrar(CURSOS.fis.indice, k))); } catch { LIBROS.fis = null; }
     for (const l of [LIBROS.mat, LIBROS.fis || []]) ordenar(l);
-    try { sessionStorage.setItem(SES, codigo); } catch {}
+    try { sessionStorage.setItem(SES, JSON.stringify([usuario, clave])); } catch {}
     return "";
   }
 
@@ -762,9 +766,17 @@
   const UGB = window.UG_BLOQUES || {}, UGM = window.UG_MATERIAS || {}, UGAV = "ug_avance_v1", UGSH = "ug_simulacros_v1";
   const UGD = new Map();
   let ugs = null;                                   // simulacro del bloque en curso
+  // «Preparación demo» de la UG: un solo simulador con las preguntas de la guía, sin cifrar (aula/demo_ug_<materia>.js).
+  let DEMO = false;
+  const DEMO_UG = { nombre: "Matemáticas, Física, Química y Biología", materias: ["mat", "fis", "qui", "bio"] };
+  const bloque = b => b === "demo" ? DEMO_UG : UGB[b];
+  const nomSim = b => b === "demo" ? "Simulador de pruebas" : `Simulacro del bloque ${b}`;
+  const bq = a => a === "demo" ? a : +a;
   async function ugDatos(m) {
-    if (!UGD.has(m)) UGD.set(m, descifrar("ug_" + m, llave).then(b => JSON.parse(new TextDecoder().decode(b))).catch(e => { UGD.delete(m); throw e; }));
-    return UGD.get(m);
+    const k = (DEMO ? "demo:" : "") + m;
+    if (!UGD.has(k)) UGD.set(k, (DEMO ? traer("demo_ug_" + m).then(JSON.parse) : descifrar("ug_" + m, llave).then(b => JSON.parse(new TextDecoder().decode(b))))
+      .catch(e => { UGD.delete(k); throw e; }));
+    return UGD.get(k);
   }
   const ugAv = () => leer(UGAV, {});
   const L = "ABCDE";
@@ -841,19 +853,19 @@
   // ---------- simulacro del bloque ----------
   async function ugSimConfig(b) {
     lec = null; ugs = null; clearInterval(tic);
-    const ds = await Promise.all(UGB[b].materias.map(ugDatos)), hist = leer(UGSH, []).filter(h => h.b === b);
-    pintar(`<h2 class="titulo">Simulacro del bloque ${b}: ${esc(UGB[b].nombre)}</h2>
+    const ds = await Promise.all(bloque(b).materias.map(ugDatos)), hist = leer(UGSH, []).filter(h => h.b === b);
+    pintar(`<h2 class="titulo">${nomSim(b)}: ${esc(bloque(b).nombre)}</h2>
       <div class="config"><section class="panel"><h3>Preguntas por materia</h3>
         ${ds.map(d => `<label class="campo">${esc(d.nombre)} <small class="cuenta">(hay ${d.preguntas.length})</small><input type="number" data-ugn="${d.id}" min="0" max="${d.preguntas.length}" value="${Math.min(10, d.preguntas.length)}"></label>`).join("")}</section>
         <section class="panel"><h3>Tiempo</h3><label class="campo">Minutos<input type="number" id="ug-min" min="5" max="300" value="60"></label>
           <button class="btn fuerte" data-acc="ugsimir:${b}" style="width:100%;margin-top:6px">Empezar el simulacro</button>
           <p class="origen">Las preguntas salen al azar de la guía de estudio de la UG. Es una práctica: no reproduce el formato oficial del examen.</p></section></div>
-      ${hist.length ? `<section class="seccion"><h3>Tus últimos simulacros de este bloque</h3><table class="intentos"><thead><tr><th>Fecha</th><th>Aciertos</th><th>Calificación</th><th>Tiempo</th></tr></thead><tbody>
-        ${hist.slice(0, 8).map(i => `<tr><td>${new Date(i.f).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</td><td>${i.a} de ${i.n}</td><td><b>${Math.round(i.a / i.n * 100)}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("")}</tbody></table></section>` : ""}`, `Simulacro · Bloque ${b}`);
+      ${hist.length ? `<section class="seccion"><h3>Tus últimos simulacros${b === "demo" ? "" : " de este bloque"}</h3><table class="intentos"><thead><tr><th>Fecha</th><th>Aciertos</th><th>Calificación</th><th>Tiempo</th></tr></thead><tbody>
+        ${hist.slice(0, 8).map(i => `<tr><td>${new Date(i.f).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</td><td>${i.a} de ${i.n}</td><td><b>${Math.round(i.a / i.n * 100)}</b>/100</td><td>${mmss(i.t)}</td></tr>`).join("")}</tbody></table></section>` : ""}`, nomSim(b));
   }
   async function ugSimEmpezar(b) {
     const ps = [];
-    for (const m of UGB[b].materias) {
+    for (const m of bloque(b).materias) {
       const d = await ugDatos(m), n = Math.max(0, parseInt(cuerpo.querySelector(`[data-ugn="${m}"]`)?.value, 10) || 0), lista = [...d.preguntas];
       for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
       ps.push(...lista.slice(0, n).map(q => ({ ...q, m, mn: d.nombre })));
@@ -865,7 +877,7 @@
     pintar(`<p class="origen ug-avance" style="margin:0 0 14px;font-size:.95rem"></p>` + ps.map((q, k) => `${k === 0 || ps[k - 1].m !== q.m ? `<h3 class="tema-lec">${esc(q.mn)}</h3>` : ""}
       <article class="revision"><header><span class="num">Pregunta ${k + 1} de ${N}</span></header><div class="cuerpo">${ugEnun(q)}
         <div class="ops-ug" role="radiogroup">${ugOps(q, (o, l, v) => `<button class="op-ug" role="radio" aria-checked="false" data-ugs="${k}:${l}"><b>${v.toLowerCase()})</b> <span>${o}</span></button>`)}</div></div></article>`).join("")
-      + `<div class="acciones" style="justify-content:space-between;align-items:center"><span class="ug-avance"></span><button class="btn ambar" data-acc="ugsimfin" style="font-size:1.05rem;padding:13px 24px">Entregar el simulacro</button></div>`, `Simulacro · Bloque ${b}`);
+      + `<div class="acciones" style="justify-content:space-between;align-items:center"><span class="ug-avance"></span><button class="btn ambar" data-acc="ugsimfin" style="font-size:1.05rem;padding:13px 24px">Entregar el simulacro</button></div>`, nomSim(b));
     ugAvance(); ugReloj(); clearInterval(tic); tic = setInterval(ugReloj, 500);
   }
   function ugAvance() { const h = Object.keys(ugs.resp).length; cuerpo.querySelectorAll(".ug-avance").forEach(e => e.innerHTML = `<b>${h}</b> de ${ugs.ps.length} respondidas`); }
@@ -884,14 +896,14 @@
     const h = leer(UGSH, []); h.unshift({ b: ugs.b, f: ugs.fin, n: N, a: ok, t: Math.round((ugs.fin - ugs.inicio) / 1000) }); guardar(UGSH, h.slice(0, 40));
     const porM = {}; ugs.ps.forEach((q, k) => { (porM[q.mn] ??= [0, 0])[1]++; if (es[k] === "ok") porM[q.mn][0]++; });
     pintar(`<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${Math.round(ok / N * 100)}</span><small>/100</small></div>
-        <div><h2>Simulacro del bloque ${ugs.b}</h2><p>${ok} de ${N} correctas${porTiempo ? " · se entregó al terminarse el tiempo" : ""} · tiempo usado ${mmss((ugs.fin - ugs.inicio) / 1000)}</p></div></section>
+        <div><h2>${nomSim(ugs.b)}</h2><p>${ok} de ${N} correctas${porTiempo ? " · se entregó al terminarse el tiempo" : ""} · tiempo usado ${mmss((ugs.fin - ugs.inicio) / 1000)}</p></div></section>
       <h3 style="margin-bottom:12px">Rendimiento por materia</h3><div class="por-tema">${Object.entries(porM).map(([t, [a, n]]) => `<div class="fila-tema"><span>${esc(t)}</span><span class="pista"><i style="width:${a / n * 100}%"></i></span><b>${a}/${n}</b></div>`).join("")}</div>
       <div class="acciones"><button class="btn fuerte" data-acc="ugsim:${ugs.b}">Hacer otro simulacro</button></div>
       <h3 style="margin-bottom:12px">Solucionario</h3><div class="clave">${ugs.ps.map((q, k) => `<a class="${es[k]}" href="#ugr-${k}"><b>${k + 1}. ${letraVista(q, q.r).toLowerCase()})</b>${es[k] === "ok" ? "✓ correcta" : es[k] === "mal" ? "✗ marcaste " + letraVista(q, ugs.resp[k]).toLowerCase() + ")" : "— en blanco"}</a>`).join("")}</div>
       ${ugs.ps.map((q, k) => { const e = es[k], tuya = ugs.resp[k];
         return `<article class="revision ${e}" id="ugr-${k}"><header><span class="num">${k + 1}</span><span class="sello">${{ ok: "✓ Correcta", mal: "✗ Incorrecta", nada: "— En blanco" }[e]}</span><span class="tema" style="margin-left:auto">${esc(q.mn)}</span></header>
           <div class="cuerpo">${ugEnun(q)}<div class="ops-ug">${ugOps(q, (o, l, v) => `<div class="op-ug${l === q.r ? " bien" : l === tuya ? " mal" : ""}"><b>${v.toLowerCase()})</b> <span>${o}</span></div>`)}</div>
-          <div class="sol-lec"><h4>Solución</h4>${ugSol(q)}</div></div></article>`; }).join("")}`, `Resultado · Bloque ${ugs.b}`);
+          <div class="sol-lec"><h4>Solución</h4>${ugSol(q)}</div></div></article>`; }).join("")}`, `Resultado · ${nomSim(ugs.b)}`);
   }
   const ugSeguro = pr => pr.catch(() => pintar(`<h2 class="titulo">Curso en preparación</h2><p class="origen">Este material todavía se está preparando o no se pudo descargar. Revisa tu conexión o vuelve a intentarlo más tarde.</p>
     <div class="acciones"><button class="btn" id="ug-volver">Volver a mi preparación</button></div>`, "Aula virtual"));
@@ -969,8 +981,8 @@
     else if (acc === "tema") tema(+a, c);
     else if (acc === "ugc") ugSeguro(ugCurso(+a, c));
     else if (acc === "ugu") ugSeguro(ugUnidad(+a, c, d));
-    else if (acc === "ugsim") ugSeguro(ugSimConfig(+a));
-    else if (acc === "ugsimir") ugSeguro(ugSimEmpezar(+a));
+    else if (acc === "ugsim") ugSeguro(ugSimConfig(bq(a)));
+    else if (acc === "ugsimir") ugSeguro(ugSimEmpezar(bq(a)));
     else if (acc === "ugsimfin") ugEntregar(false);
     else if (acc === "lec") leccionCap(+a);
     else if (acc === "tarea") tareaCap(+a);
@@ -996,26 +1008,19 @@
   window.addEventListener("beforeunload", e => { if ((lec && !lec.fin) || (ugs && !ugs.fin)) { e.preventDefault(); e.returnValue = ""; } });
 
   // ---------- entrada desde la página principal ----------
-  const dlg = $("dlg-codigo");
-  async function probar(codigo) {
-    $("codigo-si").disabled = true; $("codigo-error").hidden = true; $("codigo-si").textContent = "Abriendo…";
-    const error = await abrirCon(codigo);
-    $("codigo-si").disabled = false; $("codigo-si").textContent = "Entrar";
-    if (error) { $("codigo-error").textContent = error; $("codigo-error").hidden = false; $("codigo").select(); return false; }
-    if (dlg.open) dlg.close();
-    usar(quiero); window.SIM.ver("aula"); destino ? irUG(destino) : portada();
-    return true;
-  }
-  let destino = null, quiero = "mat";
-  $("form-codigo").addEventListener("submit", e => { e.preventDefault(); const c = $("codigo").value.trim(); if (c) probar(c); });
-  $("codigo-no").onclick = () => dlg.close();
+  // El usuario y la clave se piden una sola vez, al elegir «Preparación completa» (index.html); quedan en sessionStorage
+  // para que al recargar la página no se vuelvan a pedir.
+  const guardado = () => { try { return JSON.parse(sessionStorage.getItem(SES)); } catch { return null; } };
   window.AULA = {
+    login: (usuario, clave) => abrirCon(usuario, clave),
+    completa: () => !!llave,
+    async reanudar() { const g = guardado(); return !!llave || (!!g && !(await abrirCon(g[0], g[1]))); },
+    cerrar() { try { sessionStorage.removeItem(SES); } catch {} llave = null; LIBRO = null; for (const k in LIBROS) delete LIBROS[k]; UGD.clear(); },
+    demo() { DEMO = true; window.SIM.ver("aula"); ugSeguro(ugSimConfig("demo")); },
     async entrar(dest) {
-      destino = dest && dest.ug ? dest : null; quiero = dest?.libro || "mat";
-      if (LIBRO) { usar(quiero); window.SIM.ver("aula"); destino ? irUG(destino) : portada(); return; }
-      let previo = null; try { previo = sessionStorage.getItem(SES); } catch {}
-      if (previo && await probar(previo)) return;
-      $("codigo").value = ""; $("codigo-error").hidden = true; dlg.showModal(); $("codigo").focus();
+      if (!(await this.reanudar())) { window.SIM.inicio(); return; }
+      DEMO = false; usar(dest?.libro || "mat"); window.SIM.ver("aula");
+      dest && dest.ug ? irUG(dest) : portada();
     },
     /** true si se puede salir (no hay lección en curso o el usuario confirma). */
     salir() {
