@@ -1,5 +1,5 @@
-/* Test de orientación vocacional (pedido de Pablo, 11-dic-2026): incluye Medicina y las carreras de la salud, da el porcentaje de
-   afinidad, explica el porqué con las respuestas del propio estudiante y dice en qué universidades está cada carrera.
+/* Test de orientación vocacional (pedido de Pablo, 11-dic-2026): da el porcentaje de afinidad con cada carrera (y aparte con las
+   carreras de preferencia que el estudiante eligió en la página principal; sin destacar ninguna carrera en particular, 21-dic-2026), explica el porqué con las respuestas del propio estudiante y dice en qué universidades está cada carrera.
    Cada respuesta suma a uno o más RASGOS; cada carrera pesa unos rasgos (w) y su afinidad es el promedio ponderado de ellos.
    Universidades: UG y ESPOL salen de universidades.js; las demás, de oferta.js (revisado en las páginas oficiales). */
 (() => {
@@ -158,7 +158,6 @@
     auditoriaespol: ["din3 ord3 dat2 lid1", "Controlas y revisas las finanzas y la gestión de las empresas."],
     animacion: ["jue3 dib2 pro1 med2 art1", "Creas animación, efectos y videojuegos."],
   };
-  const SALUD = "medicina enfermeria odontologia obstetricia farmacia nutricion fonoaudiologia ocupacional respiratoria psicologia fisioterapia laboratorio imagen biomedicina psicoclinica".split(" ");
   const pesos = t => t.split(" ").map(x => [x.slice(0, -1), +x.slice(-1)]);
   const OFERTA = window.OFERTA || { universidades: {}, carreras: {} };
 
@@ -246,15 +245,19 @@
   function resultado() {
     const R = calcular(est.r), l = catalogo().map(c => [c, Math.round(R.puntaje(c.id) * 100), R.puntaje(c.id)]).sort((a, b) => b[2] - a[2]);
     const perfil = Object.entries(LETRA).map(([k, ts]) => { const v = ts.split(" ").map(t => R.T[t]).sort((a, b) => b - a).slice(0, 5); return [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100)]; }).sort((a, b) => b[1] - a[1]);
-    const salud = l.filter(([c]) => SALUD.includes(c.id)), fila = ([c, p]) => `<div class="fila-tema"><span>${esc(c.n)}</span><span class="pista"><i style="width:${p}%"></i></span><b>${p} %</b></div>`;
+    const fila = ([c, p]) => `<div class="fila-tema"><span>${esc(c.n)}</span><span class="pista"><i style="width:${p}%"></i></span><b>${p} %</b></div>`;
     const plano = l[0][1] < 50;
-    const med = l.findIndex(([c]) => c.id === "medicina");      // si no está entre las cinco primeras, igual tiene su ficha (pedido de Pablo, 16-dic-2026)
+    // Carreras de preferencia (las elegidas en la página principal): si no están entre las cinco primeras, igual tienen su ficha.
+    const pref = (window.SIM.elegidas?.() || []).map(id => l.findIndex(([c]) => c.id === id)).filter(i => i >= 0);
+    const filaPref = i => { const [c, p] = l[i]; return `<div class="fila-tema"><span>${esc(c.n)} <small class="origen">(puesto ${i + 1} de ${l.length})</small></span><span class="pista"><i style="width:${p}%"></i></span><b>${p} %</b></div>`; };
     $("test-cuerpo").innerHTML = `<h2 class="titulo" style="margin-bottom:6px">Tus resultados</h2>
       <p class="origen" style="margin:0 0 16px">El porcentaje mide cuánto coinciden tus respuestas con lo que se hace en cada carrera. No mide tu capacidad ni la probabilidad de ingresar.</p>
       ${plano ? `<div class="aviso"><span>Ninguna carrera pasó del 50 %: marcaste pocas cosas que te gusten. Toma estas sugerencias como un punto de partida y repite el test con calma.</span></div>` : ""}
       ${l.slice(0, 5).map(([c, p], k) => ficha(c, p, k, R)).join("")}
-      ${med >= 5 ? `<details class="sol" id="voc-medicina"><summary>¿Y Medicina? Tu afinidad es del ${l[med][1]} %: mira por qué y dónde estudiarla</summary>${ficha(l[med][0], l[med][1], med, R)}</details>` : ""}
-      <section class="seccion"><h3>Medicina y carreras de la salud</h3><p class="origen">Tu afinidad con cada una, te haya salido o no entre las cinco primeras.</p><div class="por-tema">${salud.map(fila).join("")}</div></section>
+      <section class="seccion"><h3>Tus carreras de preferencia</h3>${pref.length
+        ? `<p class="origen">Tu afinidad con cada carrera que elegiste, te haya salido o no entre las cinco primeras.</p><div class="por-tema">${pref.map(filaPref).join("")}</div>
+          ${pref.filter(i => i >= 5).map(i => `<details class="sol"><summary>¿Y ${esc(l[i][0].n)}? Tu afinidad es del ${l[i][1]} %: mira por qué y dónde estudiarla</summary>${ficha(l[i][0], l[i][1], i, R)}</details>`).join("")}`
+        : `<p class="origen">Todavía no eliges carreras en la página principal. Cuando las elijas, aquí verás tu afinidad con cada una.</p>`}</section>
       <section class="seccion"><h3>Tu perfil</h3><div class="perfil">${perfil.slice(0, 2).map(([k]) => `<div class="ficha"><b>${PERFIL[k][0]}</b><span>${PERFIL[k][1]}</span></div>`).join("")}</div>
         <div class="por-tema" style="margin-top:16px">${perfil.map(([k, p]) => `<div class="fila-tema"><span>${PERFIL[k][0]}</span><span class="pista"><i style="width:${p}%"></i></span><b>${p} %</b></div>`).join("")}</div></section>
       <details class="sol"><summary>Ver las ${l.length} carreras con su porcentaje</summary><div class="por-tema" style="margin-top:12px">${l.map(fila).join("")}</div></details>

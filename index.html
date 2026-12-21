@@ -41,13 +41,8 @@
   .prep-op.completa { background: var(--azul); border-color: var(--azul); color: #fff; }
   .prep-op.completa b { color: var(--ambar); }
   .prep-op.completa span { color: #DCE6F3; }
-  .modo { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-  .modo .sello-modo { background: var(--ambar); color: #2A1B00; font-weight: 800; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
-  .modo .btn { padding: 6px 12px; font-size: .9rem; background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
-  .modo .btn:hover { background: rgba(255,255,255,.12); border-color: #fff; }
   .materia.cerrada { cursor: not-allowed; opacity: .62; filter: grayscale(.5); }
   .materia.cerrada:hover { transform: none; box-shadow: none; border-color: var(--linea); }
-  #dlg-codigo label { display: block; font-weight: 700; margin: 12px 0 4px; }
   .portada .mini { font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; opacity: .75; font-weight: 700; }
   .portada h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); margin: 14px 0 16px; max-width: 20ch; }
   .portada p { font-size: 1.1rem; max-width: 56ch; margin: 0; opacity: .92; }
@@ -442,15 +437,14 @@
       </div>
       <div class="chips" id="elegidas" style="margin:14px 0"></div>
       <div id="btn-ver-prep" hidden>
-        <h3 style="margin:22px 0 12px">3. Elige tu preparación</h3>
+        <h3 style="margin:22px 0 12px">3. Entra a tu preparación</h3>
         <div class="prep-botones">
-          <button class="prep-op" id="btn-demo"><b>Preparación demo</b><span>Entra gratis, sin usuario ni clave, a una parte del material.</span></button>
-          <button class="prep-op completa" id="btn-completa"><b>Preparación completa →</b><span>Todo el material: cursos, tareas, lecciones y simuladores. Entras con tu usuario y clave.</span></button>
+          <button class="prep-op completa" id="btn-completa"><b>Entrar a la preparación →</b><span>Todo el material: cursos, tareas, lecciones y simuladores. Acceso libre, sin usuario ni clave.</span></button>
         </div>
       </div>
     </section>
     <section class="seccion">
-      <div class="aviso test-aviso"><span><b>¿Todavía no sabes qué estudiar?</b> Haz el test vocacional: incluye Medicina y las carreras de la salud, te dice qué porcentaje de afinidad tienes con cada carrera, por qué y en qué universidades está.</span>
+      <div class="aviso test-aviso"><span><b>¿Todavía no sabes qué estudiar?</b> Haz el test vocacional: te dice qué porcentaje de afinidad tienes con cada carrera, incluidas las que elegiste, por qué y en qué universidades está.</span>
         <button class="btn fuerte" id="btn-test">Hacer el test →</button></div>
     </section>
     <p class="pie">Las preguntas provienen de exámenes de ingreso y de nivelación de años anteriores. Tus respuestas, tu avance y tu historial se guardan solo en este dispositivo.
@@ -467,7 +461,6 @@
       <div class="mini">Tu preparación</div>
       <h1 id="carrera-tit"></h1>
       <p id="carrera-sub"></p>
-      <div class="modo"><span class="sello-modo" id="modo-sello"></span><button class="btn" id="modo-cambiar"></button></div>
     </div>
   </section>
   <div class="ancho">
@@ -614,19 +607,6 @@
   <div class="acciones"><button class="btn fuerte" id="salir-no">Seguir en el examen</button><button class="btn" id="salir-si">Sí, salir</button></div>
 </dialog>
 
-<dialog id="dlg-codigo">
-  <form id="form-codigo">
-    <h3>Preparación completa</h3>
-    <p>Escribe tu usuario y tu clave para entrar.</p>
-    <label for="acc-usuario">Usuario</label>
-    <input type="text" id="acc-usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
-    <label for="codigo">Clave</label>
-    <input type="password" id="codigo" autocomplete="current-password">
-    <p class="error" id="codigo-error" hidden></p>
-    <div class="acciones" style="margin-top:16px"><button type="button" class="btn" id="codigo-no">Cancelar</button><button class="btn fuerte" id="codigo-si">Entrar</button></div>
-  </form>
-</dialog>
-
 <script src="banco.js?v=20261243"></script>
 <script src="videos.js?v=20261247"></script>
 <script src="universidades.js?v=20261208c"></script>
@@ -696,8 +676,6 @@
     pintarEleccion();
     const cs = elegidas();
     if (!cs.length || !modo) { ver("inicio"); return; }
-    $("modo-sello").textContent = demo() ? "Preparación demo" : "Preparación completa";
-    $("modo-cambiar").textContent = demo() ? "Ir a la preparación completa" : "Cerrar sesión";
     const donde = elec.u.map(nombreU).join(" y a ");
     $("carrera-logos").innerHTML = elec.u.map(logo).join("");
     $("carrera-tit").textContent = cs.map(c => c.n).join(" · ");
@@ -743,15 +721,11 @@
   const tarjeta = (ir, titulo, texto, accion, extra = "") => ir
     ? `<button class="materia" data-ir="${ir}">${extra}<h2>${titulo}</h2><div class="temas">${texto}</div><div class="ir">${accion}</div></button>`
     : `<div class="materia prox" aria-disabled="true"><span class="candado prox">Próximamente</span><h2>${titulo}</h2><div class="temas">${texto}</div></div>`;
-  // Preparación «demo» (sin clave) o «completa» (usuario y clave al entrar). En la demo, lo que no incluye aparece con candado y no se abre.
+  // Acceso libre desde el 21-dic-2026 (pedido de Pablo): ya no hay preparación demo ni usuario y clave; todo se abre.
   const MODO = "aula_modo_v1";
   let modo = (() => { try { return sessionStorage.getItem(MODO); } catch { return null; } })();
   const ponerModo = m => { modo = m; try { m ? sessionStorage.setItem(MODO, m) : sessionStorage.removeItem(MODO); } catch {} };
-  const demo = () => modo !== "completa";
-  const CERRADA = `<span class="candado">🔒 Solo en la preparación completa</span>`;
-  const conClave = (ir, titulo, texto, accion) => demo()
-    ? `<div class="materia cerrada" aria-disabled="true" title="Disponible en la preparación completa">${CERRADA}<h2>${titulo}</h2><div class="temas">${texto}</div></div>`
-    : tarjeta(ir, titulo, texto, accion);
+  const conClave = tarjeta;
   function recursos() {
     // Materias del examen de ESPOL según las carreras elegidas (página oficial «Programa Curricular»).
     const EM = window.ESPOL_MATERIAS || {}, me = new Set(elegidas().filter(c => c.u.includes("espol")).flatMap(c => c.me || []));
@@ -774,10 +748,8 @@
       return `<div class="bloque-ug"><div class="mini2">Bloque de conocimiento ${b}</div><h4>${esc(B.nombre)}</h4><p class="origen" style="margin:2px 0 14px">Para ${esc(para.join(", "))}. Materias del examen: ${B.materias.map(m => UGM[m]).join(", ")}.</p>
         <div class="materias cuatro">${B.materias.map(m => conClave(`ug:${b}:${m}`, `Curso de ${UGM[m]}`, (window.UG_CURSOS || {})[m] ? "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos. Incluye las preguntas de la guía de la UG." : "Las preguntas de la guía de estudio de la UG resueltas paso a paso, organizadas por unidades en el orden del temario, con tu avance.", "Entrar al curso →")).join("")}
         ${conClave(`ugsim:${b}`, "Simulacro del bloque", `Preguntas al azar de ${B.materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →")}</div></div>`; }).join("");
-    // Demo de la UG: solo el simulador de pruebas de Matemáticas, Física, Química y Biología.
-    const ugDemo = `<div class="materias cuatro" style="margin-bottom:8px">${tarjeta("ugdemo", "Simulador de pruebas", "Matemáticas, Física, Química y Biología: preguntas al azar de la guía de estudio de la UG, con tiempo y el solucionario al entregar.", "Armar el simulacro →")}</div>`;
     const bloque = (k, html) => elec.u.length > 1 ? `<div class="bloque-uni"><h4>${logo(k)} ${k === "ug" ? "Universidad de Guayaquil" : "ESPOL"}</h4>${html}</div>` : html;
-    return (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", (demo() ? ugDemo : "") + ug) : "");
+    return (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", ug) : "");
   }
   $("unis").onclick = e => { const b = e.target.closest("[data-uni]"); if (!b) return;
     const k = b.dataset.uni; elec.u = elec.u.includes(k) ? elec.u.filter(x => x !== k) : [...elec.u, k].sort(); pintarEleccion(); };
@@ -789,30 +761,8 @@
   $("desp-btn").onclick = () => abrirDesp($("desp-panel").hidden);
   document.addEventListener("click", e => { if (!$("desp-panel").hidden && !e.target.closest("#desp")) abrirDesp(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("desp-panel").hidden) abrirDesp(false); });
-  // ---------- preparación demo o completa ----------
-  const dlgAcc = $("dlg-codigo");
-  function pedirAcceso() {
-    if (window.AULA?.completa()) { ponerModo("completa"); inicio(); return; }
-    $("acc-usuario").value = ""; $("codigo").value = ""; $("codigo-error").hidden = true; dlgAcc.showModal(); $("acc-usuario").focus();
-  }
-  $("btn-demo").onclick = () => { abrirDesp(false); ponerModo("demo"); inicio(); };
-  $("btn-completa").onclick = () => { abrirDesp(false); pedirAcceso(); };
-  $("form-codigo").addEventListener("submit", async e => {
-    e.preventDefault();
-    const u = $("acc-usuario").value.trim(), c = $("codigo").value;
-    if (!u || !c) { $("codigo-error").textContent = "Escribe tu usuario y tu clave."; $("codigo-error").hidden = false; return; }
-    $("codigo-si").disabled = true; $("codigo-error").hidden = true; $("codigo-si").textContent = "Entrando…";
-    const error = await window.AULA.login(u, c);
-    $("codigo-si").disabled = false; $("codigo-si").textContent = "Entrar";
-    if (error) { $("codigo-error").textContent = error; $("codigo-error").hidden = false; $("codigo").select(); return; }
-    dlgAcc.close(); ponerModo("completa"); inicio();
-  });
-  $("codigo-no").onclick = () => dlgAcc.close();
-  $("modo-cambiar").onclick = () => {
-    if (demo()) { pedirAcceso(); return; }
-    if (!confirm("¿Cerrar sesión? Volverás a la página principal.")) return;
-    window.AULA.cerrar(); ponerModo(null); pintarEleccion(); ver("inicio");
-  };
+  // ---------- entrar a la preparación (acceso libre) ----------
+  $("btn-completa").onclick = () => { abrirDesp(false); ponerModo("completa"); inicio(); };
   document.querySelector("#vista-carrera [data-cambiar]").onclick = () => { pintarEleccion(); ver("inicio"); };
 
   // ---------- test de orientación vocacional: ver test.js ----------
@@ -988,7 +938,7 @@
   };
 
   // ---------- eventos ----------
-  window.SIM = { ver, inicio: () => inicio(), elegirCarrera, elegida: id => elec.c.includes(id) };
+  window.SIM = { ver, inicio: () => inicio(), elegirCarrera, elegida: id => elec.c.includes(id), elegidas: () => elec.c.slice() };
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-ir]");
     if (!b) return;
@@ -1037,16 +987,14 @@
   // ---------- arranque ----------
   const previo = leer(CLAVE, null);
   if (previo && previo.fin) { ex = previo; resultado(); } else inicio();
-  // al recargar en la preparación completa, el aula se vuelve a abrir con el usuario y la clave de esta sesión
-  if (modo === "completa") addEventListener("load", async () => { if (!(await window.AULA.reanudar())) { ponerModo(null); if (!$("vista-carrera").hidden) inicio(); } });
 })();
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261247";</script>
-<script src="aula.js?v=20261244"></script>
+<script>window.AULA_V = "20261248";</script>
+<script src="aula.js?v=20261248"></script>
 <script src="notas.js?v=20261224"></script>
-<script src="test.js?v=20261239"></script>
+<script src="test.js?v=20261248"></script>
 <script src="generales.js?v=20261209"></script>
 <script src="cg.js?v=20261211"></script>
 </body>

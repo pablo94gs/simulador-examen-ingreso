@@ -1,10 +1,11 @@
 /* Aula interactiva: cursos de Fundamentos de Matemáticas y de Física (videos por ejercicio, avance y lección por capítulo)
    y simulador de lecciones libre con el banco del libro.
-   El contenido (aula/indice.js y aula/<id>.js) está cifrado con AES-GCM; la llave se deriva del código de acceso. */
+   El contenido (aula/indice.js y aula/<id>.js) está cifrado con AES-GCM. Desde el 21-dic-2026 el acceso es libre (pedido de Pablo):
+   la llave viene en aula/llave.js («abierta») y nadie escribe usuario ni clave. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id), cuerpo = $("aula-cuerpo");
-  const LETRAS = "ABCDE", ANCHO = 915, SES = "aula_acceso_v2";
+  const LETRAS = "ABCDE", ANCHO = 915;
   // Dos cursos con el mismo motor: «mat» (Fundamentos de Matemáticas) y «fis» (Física, Bolívar Flores). Cada uno guarda su avance aparte.
   const CURSOS = {
     mat: { tit: "Fundamentos de Matemáticas", indice: "indice", txt: "txt_c", k: ["aula_hechos_v1", "aula_lecciones_v1", "curso_lecciones_v2", "curso_tarea_v1"] },
@@ -39,15 +40,10 @@
     });
   }
   const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  // «Preparación completa»: la llave del aula viene cifrada con otra derivada del usuario y la clave (llave.js → acceso).
-  async function derivar(usuario, clave) {
-    const a = JSON.parse(await traer("llave")).acceso;
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(`${usuario}\n${clave}`), "PBKDF2", false, ["deriveKey"]);
-    const kek = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: bytes(a.sal), iterations: a.iter, hash: "SHA-256" },
-      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    const w = bytes(a.llave);
-    const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: w.subarray(0, 12) }, kek, w.subarray(12));
-    return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  // Acceso libre: la llave del aula viene tal cual en llave.js («abierta»).
+  async function llaveAbierta() {
+    const a = JSON.parse(await traer("llave"));
+    return crypto.subtle.importKey("raw", bytes(a.abierta), "AES-GCM", false, ["decrypt"]);
   }
   async function descifrar(nombre, k) {
     const b = bytes(await traer(nombre));
@@ -57,16 +53,15 @@
     for (const c of libro) { const primero = c.secciones[0][0]; for (const x of [...c.ejemplos, ...c.propuestos]) x.s ??= primero; }
     return libro;
   }
-  /** Devuelve "" si el usuario y la clave abren el aula, o el mensaje de error. */
-  async function abrirCon(usuario, clave) {
+  /** Abre el aula (acceso libre). Devuelve "" si se abrió, o el mensaje de error. */
+  async function abrir() {
     if (!window.crypto || !crypto.subtle) return "Este navegador no permite abrir el aula desde aquí. Entra por la página publicada en internet.";
     let k, datos;
-    try { k = await derivar(usuario, clave); datos = await descifrar("indice", k); }
-    catch (e) { return e instanceof TypeError ? "No se pudo descargar el aula. Revisa tu conexión e inténtalo de nuevo." : "Usuario o clave incorrectos."; }
+    try { k = await llaveAbierta(); datos = await descifrar("indice", k); }
+    catch (e) { return e instanceof TypeError ? "No se pudo descargar el aula. Revisa tu conexión e inténtalo de nuevo." : "No se pudo abrir el aula. Recarga la página e inténtalo de nuevo."; }
     llave = k; LIBROS.mat = JSON.parse(new TextDecoder().decode(datos));
     try { LIBROS.fis = JSON.parse(new TextDecoder().decode(await descifrar(CURSOS.fis.indice, k))); } catch { LIBROS.fis = null; }
     for (const l of [LIBROS.mat, LIBROS.fis || []]) ordenar(l);
-    try { sessionStorage.setItem(SES, JSON.stringify([usuario, clave])); } catch {}
     return "";
   }
 
@@ -1008,14 +1003,10 @@
   window.addEventListener("beforeunload", e => { if ((lec && !lec.fin) || (ugs && !ugs.fin)) { e.preventDefault(); e.returnValue = ""; } });
 
   // ---------- entrada desde la página principal ----------
-  // El usuario y la clave se piden una sola vez, al elegir «Preparación completa» (index.html); quedan en sessionStorage
-  // para que al recargar la página no se vuelvan a pedir.
-  const guardado = () => { try { return JSON.parse(sessionStorage.getItem(SES)); } catch { return null; } };
+  // Acceso libre: el aula se abre sola la primera vez que se entra a un curso.
   window.AULA = {
-    login: (usuario, clave) => abrirCon(usuario, clave),
     completa: () => !!llave,
-    async reanudar() { const g = guardado(); return !!llave || (!!g && !(await abrirCon(g[0], g[1]))); },
-    cerrar() { try { sessionStorage.removeItem(SES); } catch {} llave = null; LIBRO = null; for (const k in LIBROS) delete LIBROS[k]; UGD.clear(); },
+    async reanudar() { if (llave) return true; const error = await abrir(); if (error) alert(error); return !error; },
     demo() { DEMO = true; window.SIM.ver("aula"); ugSeguro(ugSimConfig("demo")); },
     async entrar(dest) {
       if (!(await this.reanudar())) { window.SIM.inicio(); return; }
