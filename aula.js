@@ -133,11 +133,12 @@
   // ---------- curso interactivo (Matemáticas o Física, según CUR) ----------
   // Pedido de Pablo (9 y 10-dic-2026). Todos los capítulos están abiertos: en la portada se resalta el capítulo en curso
   // y los demás se ven apagados. Cada capítulo tiene tres pasos:
-  //   1) Estudio: cada tema se recorre UN ejercicio por pantalla (primero los ejemplos, luego los ejercicios resueltos). El
-  //      siguiente se abre al completar el actual, y queda registro (fecha, tiempo, video visto, respuesta):
+  //   1) Estudio: cada tema se recorre UN ejercicio por pantalla (primero los ejemplos, luego los ejercicios resueltos).
+  //      Desde el 22-dic-2026 (pedido de Pablo) no hay espera ni bloqueo: se avanza o se salta a cualquier ejercicio cuando
+  //      uno quiera. Igual queda registro (fecha, tiempo, video visto, respuesta) y cuenta como completado:
   //        · con video: ver al menos el 85 % del video (adelantarlo no cuenta);
   //        · ejercicio con clave: marcar la respuesta; recién ahí se muestra la solución;
-  //        · los demás: tener la solución en pantalla 10 segundos.
+  //        · los demás: al abrirlo.
   //   2) Tarea: 15 ejercicios. El estudiante sube su desarrollo (JPG o PDF) como respaldo y marca la respuesta final
   //      de cada uno; el sistema la compara con la clave y pone la nota. Los de opción múltiple del libro se marcan con
   //      su letra; los que tienen respuesta final escrita (rf) se eligen entre 5 opciones: la correcta y 4 respuestas
@@ -232,7 +233,7 @@
         ${barra(av.hechos, av.total, true)}<div class="ir">${notas ? notas + " · " : ""}${av.hechos ? (av.hechos === av.total ? "Capítulo completo ✓" : "Continuar") : "Empezar"} →</div></button>`; }).join("");
     const sig = act ? pendienteDe(act, h, L, T, TT) : null;
     pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Curso</div><h2>${esc(TIT())}</h2>
-        <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}, todos abiertos. En cada uno: <b>1)</b> estudia los temas ejercicio por ejercicio (cada uno abre el siguiente),
+        <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}, todos abiertos. En cada uno: <b>1)</b> estudia los temas ejercicio por ejercicio, a tu ritmo,
         <b>2)</b> haz la tarea de ${PREG_TAR} ejercicios (subes tu desarrollo en foto o PDF y marcas la respuesta final) y <b>3)</b> rinde la lección (${PREG_LEC} preguntas, ${minLec()} minutos).</p></div>
         ${sig ? `<button class="btn ambar" data-acc="${sig}">${a ? `Continuar con el capítulo ${act}` : "Empezar el curso"} →</button>` : `<b>¡Curso completo!</b>`}
         <div class="barra-av"><span>Avance del curso</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div></section>
@@ -257,7 +258,7 @@
     pintar(migas([["Curso", "portada"], [`Capítulo ${n}`]]) + `<h2 class="titulo" style="margin-bottom:8px">Capítulo ${n}. ${esc(c.titulo)}</h2>
       <div style="max-width:520px;margin-bottom:20px">${barra(av.hechos, av.total, true)}</div>
       <h3 class="paso">${hechos_ === total ? "✅" : "1️⃣"} Estudio: ejemplos y ejercicios resueltos <small>${hechos_} de ${total} completados</small></h3>
-      <p class="origen" style="margin:-4px 0 12px">Entra a un tema y avanza ejercicio por ejercicio: al completar uno se abre el siguiente.</p>
+      <p class="origen" style="margin:-4px 0 12px">Entra a un tema y avanza ejercicio por ejercicio, a tu ritmo: puedes pasar al siguiente cuando quieras.</p>
       <div class="lista-temas">${filas}</div>
       ${cajaTarea(n, TT)}${cajaLeccion(n, nota)}`, `Capítulo ${n} · ${c.titulo}`);
   }
@@ -327,12 +328,11 @@
   const pctVideo = p => p.dur ? Math.min(100, Math.round(p.visto.size / Math.max(1, Math.floor(p.dur)) * 100)) : 0;
   function estadoPaso() {
     const p = pas, b = $("paso-sig"), a = $("paso-aviso"); if (!p || !b) return;
-    b.disabled = !p.ok; b.classList.toggle("ambar", p.ok);
-    const txt = p.ok ? "✓ Ejercicio completado" : p.modo === "video" ? `🎬 Mira el video para continuar · llevas ${Math.min(100, Math.round(pctVideo(p) / .85))} %`
-      : p.modo === "marcar" ? "✏️ Resuélvelo y marca tu respuesta para ver la solución y continuar" : `📖 Estudia la solución · puedes continuar en ${Math.max(1, Math.ceil(p.min - p.seg))} s`;
+    b.disabled = false; b.classList.toggle("ambar", p.ok);
+    const txt = p.ok ? "✓ Ejercicio completado" : p.modo === "video" ? `🎬 Video · llevas ${Math.min(100, Math.round(pctVideo(p) / .85))} % · avanza cuando quieras`
+      : p.modo === "marcar" ? "✏️ Marca tu respuesta para ver la solución, o avanza cuando quieras" : "📖 Estudia la solución a tu ritmo";
     if (a.textContent !== txt) { a.textContent = txt; a.classList.toggle("listo", !!p.ok); }
     const m = cuerpo.querySelector(`.mapa-paso [data-acc="paso:${p.n}:${p.k}:${p.i}"]`); if (m && p.ok) m.classList.add("ya");
-    const s = cuerpo.querySelector(`.mapa-paso [data-acc="paso:${p.n}:${p.k}:${p.i + 1}"]`); if (s && p.ok) s.disabled = false;
   }
   function tema(n, k) {                          // entra al primer ejercicio pendiente del tema
     const t = plan(n).temas.find(x => x.k === k), h = hechos(), T = tareaHecha(), i = t.pasos.findIndex(x => !listo(x, h, T));
@@ -346,12 +346,11 @@
     const sigTema = p.temas.slice(it + 1).find(x => x.pasos.length);
     if (!N) return pintar(cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema no tiene ejercicios en el libro.</p>
       <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>${sigTema ? `<button class="btn fuerte" data-acc="tema:${n}:${sigTema.k}">${sigTema.k} ${esc(sigTema.t)} →</button>` : ""}</div>`, `${k} ${t.t}`);
-    const primero = t.pasos.findIndex(x => !listo(x, h, T)), tope = primero < 0 ? N - 1 : primero;
-    i = Math.max(0, Math.min(i, tope));          // no se puede saltar un ejercicio pendiente
+    i = Math.max(0, Math.min(i, N - 1));          // se puede ir a cualquier ejercicio, sin esperas
     const x = t.pasos[i], ej = x.tipo === "e", tx = TXT.get(x.id), ok = listo(x, h, T), reg = registro()[x.id];
     const nombre = ej ? `Ejemplo ${numEj(x, n)}` : etq(x), conVideo = !!VID[x.id], practica = !ej && (x.r || x.rf) ? opcionesTar(n, x) : null;
     pas = { n, k, i, x, seg: 0, visto: new Set(), dur: 0, ok, modo: practica ? "marcar" : conVideo ? "video" : "leer",
-      min: 10 };
+      min: 0 };
     const video = conVideo ? `<div class="video-clase"><div class="marco puesto"><div id="yt-paso"></div></div></div>` : videoDe(x, nombre);
     const solucion = ej ? (tx ? cuerpoSol(tx) : x.hs ? img(x.id + "s", x.hs, "Solución del " + nombre) : "") : solucionDe(x);
     const bloqueSol = solucion ? `<div class="sol-lec" id="paso-sol"><h4>Solución paso a paso</h4>${solucion}</div>` : "";
@@ -362,7 +361,7 @@
         ${ok ? video + bloqueSol : ""}`;
     } else contenido = `${video}${enunciado(x, nombre)}${conVideo && bloqueSol ? `<details class="sol"><summary>Ver la solución escrita</summary>${solucion}</details>` : bloqueSol}`;
     const mapa = t.pasos.map((y, j) => { const hecho = listo(y, h, T);
-      return `<button data-acc="paso:${n}:${k}:${j}" class="${j === i ? "act" : ""}${hecho ? " ya" : ""}"${j > tope ? " disabled" : ""} title="${esc(y.tipo === "e" ? `Ejemplo ${numEj(y, n)}` : etq(y))}">${j + 1}</button>`; }).join("");
+      return `<button data-acc="paso:${n}:${k}:${j}" class="${j === i ? "act" : ""}${hecho ? " ya" : ""}" title="${esc(y.tipo === "e" ? `Ejemplo ${numEj(y, n)}` : etq(y))}">${j + 1}</button>`; }).join("");
     const ult = i === N - 1;
     pintar(cab + `<div class="paso-cab"><h2 class="titulo">${k} ${esc(t.t)}</h2><b>Ejercicio ${i + 1} de ${N}</b></div>
       <div class="mapa-paso">${mapa}</div>
