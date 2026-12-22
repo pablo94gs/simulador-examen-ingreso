@@ -155,6 +155,27 @@
   const registro = () => leer(CTAR + "_reg", {});
   const guardarTar = (n, t) => { const T = tareas(); if (t) T[n] = t; else delete T[n]; guardar(CTAR + "_15", T); };
   const repartir = (lista, k) => lista.length <= k ? lista.slice() : Array.from({ length: k }, (_, i) => lista[Math.floor(i * lista.length / k)]);
+  // Estudio recortado (pedido de Pablo, 22-dic-2026): en Matemáticas ESPOL desde el capítulo 4, en Física ESPOL y en todas las materias
+  // de la UG, cada capítulo muestra como máximo 50 ejercicios con video y 25 escritos (sin video); si tiene menos, van todos.
+  // Los más importantes: todos los temas quedan cubiertos (cupo repartido según su tamaño, al menos uno por tema), primero los
+  // ejemplos del libro y luego los ejercicios resueltos, tomados a lo largo del tema para ir de lo básico a lo más difícil.
+  const MAX_VID = 50, MAX_ESC = 25;
+  const limitado = n => CUR === "fis" || CUR.startsWith("ug_") || (CUR === "mat" && n >= 4);
+  function elegir(temas, cumple, cupo) {
+    const grupos = temas.map(t => t.pasos.filter(cumple)), total = grupos.reduce((a, g) => a + g.length, 0);
+    if (total <= cupo) return grupos.flat().map(x => x.id);
+    const q = grupos.map(g => Math.min(g.length, 1));
+    let libre = cupo - q.reduce((a, b) => a + b, 0);
+    while (libre > 0) {                            // reparte lo que queda según lo que le falta a cada tema
+      const resto = grupos.map((g, i) => g.length - q[i]), suma = resto.reduce((a, b) => a + b, 0);
+      if (!suma) break;
+      const extra = resto.map(r => Math.floor(r * libre / suma)); let dado = extra.reduce((a, b) => a + b, 0);
+      for (const i of resto.map((r, i) => [r * libre / suma - extra[i], i]).sort((a, b) => b[0] - a[0]).map(x => x[1])) { if (dado >= libre) break; if (resto[i] > extra[i]) { extra[i]++; dado++; } }
+      extra.forEach((x, i) => q[i] += x); libre -= dado; if (!dado) break;
+    }
+    return grupos.flatMap((g, i) => { const e = g.filter(x => x.tipo === "e"), p = g.filter(x => x.tipo !== "e");
+      return q[i] <= e.length ? repartir(e, q[i]) : [...e, ...repartir(p, q[i] - e.length)]; }).map(x => x.id);
+  }
   function plan(n) {
     const c = cap(n);
     if (c._plan) return c._plan;
@@ -174,7 +195,13 @@
     const enLec = new Set(pool.map(p => p.id));
     const resueltos = c.propuestos.filter(p => !enTar.has(p.id) && !enLec.has(p.id)).map(x => ({ ...x, tipo: "p" }));
     for (const t of temas) t.pasos = [...t.items, ...resueltos.filter(x => x.s === t.k || (t === temas[0] && !temas.some(y => y.k === x.s)))];
-    return (c._plan = { temas, resueltos, tarea: tarea.map(x => ({ ...x, tipo: "p" })), pool: pool.map(x => ({ ...x, cap: n })) });
+    let res = resueltos;
+    if (limitado(n)) {                             // pedido de Pablo (22-dic-2026): como máximo 50 con video y 25 escritos por capítulo
+      const si = new Set([...elegir(temas, x => x.id in VID, MAX_VID), ...elegir(temas, x => !(x.id in VID), MAX_ESC)]);
+      for (const t of temas) { t.items = t.items.filter(x => si.has(x.id)); t.pasos = t.pasos.filter(x => si.has(x.id)); }
+      res = resueltos.filter(x => si.has(x.id));
+    }
+    return (c._plan = { temas, resueltos: res, tarea: tarea.map(x => ({ ...x, tipo: "p" })), pool: pool.map(x => ({ ...x, cap: n })) });
   }
   /** Avance de un capítulo: ejemplos vistos + ejercicios resueltos estudiados + la tarea entregada + la lección. */
   function avanceCap(n, h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas()) {
@@ -1005,6 +1032,18 @@
   // Acceso libre: el aula se abre sola la primera vez que se entra a un curso.
   window.AULA = {
     completa: () => !!llave,
+    /** Para herramientas (lista de videos a subir): ids del estudio de cada capítulo, con y sin video. */
+    async _seleccion() {
+      if (!(await this.reanudar())) return null;
+      const out = {}, antes = CUR;
+      for (const k of Object.keys(CURSOS)) {
+        LIBROS[k] ??= ordenar(JSON.parse(new TextDecoder().decode(await descifrar(CURSOS[k].indice, llave))));
+        usar(k); out[k] = {};
+        for (const c of LIBRO) { delete c._plan; const p = plan(c.cap), l = p.temas.flatMap(t => t.pasos); delete c._plan;
+          out[k][c.cap] = { video: l.filter(x => x.id in VID).map(x => x.id), escrito: l.filter(x => !(x.id in VID)).map(x => x.id) }; }
+      }
+      usar(antes); return out;
+    },
     async reanudar() { if (llave) return true; const error = await abrir(); if (error) alert(error); return !error; },
     demo() { DEMO = true; window.SIM.ver("aula"); ugSeguro(ugSimConfig("demo")); },
     async entrar(dest) {
