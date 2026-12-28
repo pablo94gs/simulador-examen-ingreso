@@ -120,7 +120,7 @@
     cuerpo.querySelectorAll("img.cif").forEach(i => vigia.observe(i));
   }
   function pintar(html, titulo) {
-    cuerpo.innerHTML = html; $("aula-tit").textContent = titulo || "Aula interactiva";
+    cuerpo.classList.remove("ancho-curso"); cuerpo.innerHTML = html; $("aula-tit").textContent = titulo || "Aula interactiva";
     $("aula-reloj").hidden = $("aula-entregar").hidden = !((lec && !lec.fin) || (ugs && !ugs.fin) || clec);
     formulas(cuerpo); activar(); window.scrollTo(0, 0);
   }
@@ -246,49 +246,77 @@
   }
   function parar() { clec = null; clearInterval(ctic); soltarPaso(); }
 
+  // ---------- vista del curso (pedido de Pablo, 28-dic-2026, como el reproductor de Udemy) ----------
+  // Ya no hay portada ni lista de capítulos: al entrar al curso se abre directamente el ejercicio (o la tarea o la lección)
+  // donde el estudiante se quedó; si es la primera vez, el capítulo 1. A la derecha, el panel «Contenido del curso» con
+  // todos los capítulos desplegables (temas, ejercicios, tarea y lección, con su marca de completado) y arriba la barra
+  // de avance de todo el curso.
+  const POS = () => CTAR + "_pos";
+  const primero = n => { const t = plan(n).temas.find(x => x.pasos.length) || plan(n).temas[0]; return `tema:${n}:${t.k}`; };
+  function valida(acc) {
+    const [q, a, c, d] = String(acc || "").split(":"), n = +a;
+    if (!cap(n)) return false;
+    if (q === "tarea" || q === "lec") return true;
+    const t = plan(n).temas.find(x => x.k === c);
+    return !!t && (q === "tema" || (q === "paso" && +d >= 0 && +d < t.pasos.length));
+  }
+  function ir(acc) {
+    const [q, a, c, d] = acc.split(":");
+    return q === "paso" ? paso(+a, c, +d) : q === "tema" ? tema(+a, c) : q === "tarea" ? tareaCap(+a) : leccionCap(+a);
+  }
+  /** Entrada al curso: donde se quedó el estudiante, o el primer pendiente, o el capítulo 1. */
   function portada() {
-    lec = null; clearInterval(tic); parar();
-    const h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas(), act = actual(h, L, T, TT);
-    resumir();
-    let a = 0, b = 0;
-    const tarjetas = LIBRO.map(c => {
-      const av = avanceCap(c.cap, h, L, T, TT), p = plan(c.cap), nota = notaLec(c.cap, L), nt = notaTar(c.cap, TT), es = c.cap === act;
-      a += av.hechos; b += av.total;
-      const notas = [nt !== null ? `Tarea: ${nt}/100` : "", nota !== null ? `Lección: ${nota}/100` : ""].filter(Boolean).join(" · ");
-      return `<button class="materia${es ? " actual" : " apagada"}" data-acc="cap:${c.cap}"><div class="mini2">Capítulo ${c.cap}${es ? ` <span class="en-curso">En curso</span>` : ""}</div><h2>${esc(c.titulo)}</h2>
-        <div class="temas">${av.ej} ejemplos · ${p.resueltos.length} ejercicios resueltos · ${p.tarea.length ? `tarea de ${p.tarea.length}` : "tarea en preparación"} · ${p.pool.length ? `lección de ${PREG_LEC}` : "lección en preparación"}</div>
-        ${barra(av.hechos, av.total, true)}<div class="ir">${notas ? notas + " · " : ""}${av.hechos ? (av.hechos === av.total ? "Capítulo completo ✓" : "Continuar") : "Empezar"} →</div></button>`; }).join("");
-    const sig = act ? pendienteDe(act, h, L, T, TT) : null;
-    pintar(`<section class="curso-cab"><div><div class="mini2" style="color:#fff;opacity:.75">Curso</div><h2>${esc(TIT())}</h2>
-        <p>${LIBRO.length} capítulo${LIBRO.length === 1 ? "" : "s"}, todos abiertos. En cada uno: <b>1)</b> estudia los temas ejercicio por ejercicio, a tu ritmo,
-        <b>2)</b> haz la tarea de ${PREG_TAR} ejercicios (subes tu desarrollo en foto o PDF y marcas la respuesta final) y <b>3)</b> rinde la lección (${PREG_LEC} preguntas, ${minLec()} minutos).</p></div>
-        ${sig ? `<button class="btn ambar" data-acc="${sig}">${a ? `Continuar con el capítulo ${act}` : "Empezar el curso"} →</button>` : `<b>¡Curso completo!</b>`}
-        <div class="barra-av"><span>Avance del curso</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div></section>
-      <section class="seccion" style="margin-top:0"><h3>Capítulos</h3><div class="materias">${tarjetas}</div></section>
-      <section class="seccion"><h3>Mis calificaciones</h3>
-        <div class="aviso"><span>Tus notas de tareas y lecciones por capítulo, las de los simuladores y tu promedio.</span>
-        <button class="btn fuerte" data-ir="notas">Ver mis calificaciones</button></div></section>
-      <section class="seccion"><h3>Simulador de lecciones libre</h3>
-        <div class="aviso"><span>Arma una lección con ejercicios de opción múltiple al azar del curso: tú eliges los temas, cuántas preguntas y cuánto tiempo.</span>
-        <button class="btn fuerte" data-acc="leccion">Armar una lección</button></div></section>`, `Curso · ${TIT()}`);
+    lec = null; clearInterval(tic); parar(); resumir();
+    const pos = leer(POS(), null);
+    if (valida(pos)) return ir(pos);
+    const act = actual();
+    return ir(act ? pendienteDe(act) || primero(act) : primero(LIBRO[0].cap));
   }
-
+  /** Un capítulo desde el panel o un enlace: su primer pendiente o su primer tema. */
   function capitulo(n) {
-    parar(); entrar(n);
-    const c = cap(n), h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas(), p = plan(n), av = avanceCap(n, h, L, T, TT), nota = notaLec(n, L);
-    const filas = p.temas.map(t => {
-      const N = t.pasos.length, ok = t.pasos.filter(x => listo(x, h, T)).length, nv = t.pasos.filter(x => VID[x.id]).length, nr = N - t.items.length;
-      return `<button class="fila-tema2" data-acc="tema:${n}:${t.k}"><b>${t.k}</b><span>${esc(t.t)}</span>
-        <small>${t.items.length} ejemplo${t.items.length === 1 ? "" : "s"}${nr ? ` · ${nr} ejercicio${nr === 1 ? "" : "s"}` : ""}${nv ? ` · ${nv} con video` : ""}${N ? ` · ${ok === N ? "completo ✓" : `${ok} de ${N}`}` : ""}</small></button>`; }).join("");
-    const hechos_ = av.vistos + av.res, total = av.ej + av.nres;
-    resumir();
-    pintar(migas([["Curso", "portada"], [`Capítulo ${n}`]]) + `<h2 class="titulo" style="margin-bottom:8px">Capítulo ${n}. ${esc(c.titulo)}</h2>
-      <div style="max-width:520px;margin-bottom:20px">${barra(av.hechos, av.total, true)}</div>
-      <h3 class="paso">${hechos_ === total ? "✅" : "1️⃣"} Estudio: ejemplos y ejercicios resueltos <small>${hechos_} de ${total} completados</small></h3>
-      <p class="origen" style="margin:-4px 0 12px">Entra a un tema y avanza ejercicio por ejercicio, a tu ritmo: puedes pasar al siguiente cuando quieras.</p>
-      <div class="lista-temas">${filas}</div>
-      ${cajaTarea(n, TT)}${cajaLeccion(n, nota)}`, `Capítulo ${n} · ${c.titulo}`);
+    return ir(pendienteDe(n) || primero(n));
   }
+  const rotulo = (x, n) => x.tipo === "e" ? `Ejemplo ${numEj(x, n)}` : etq(x);
+  function panelCap(n, acc, h, T, TT, L) {
+    const p = plan(n), [q, , ck, ci] = acc.split(":"), esteCap = +acc.split(":")[1] === n;
+    const temas = p.temas.filter(t => t.pasos.length).map(t => {
+      const ok = t.pasos.filter(x => listo(x, h, T)).length, aqui = esteCap && (q === "paso" || q === "tema") && ck === t.k;
+      const items = t.pasos.map((x, j) => { const ya = listo(x, h, T), act = aqui && (q === "tema" ? j === 0 : +ci === j);
+        const tipo = VID[x.id] ? "🎬 Video" : !(x.tipo === "e") && (x.r || x.rf) ? "✏️ Para resolver" : "📖 Lectura";
+        return `<button class="pc-it${act ? " act" : ""}${ya ? " ya" : ""}" data-acc="paso:${n}:${t.k}:${j}"><span class="pc-chk" aria-hidden="true">${ya ? "✓" : ""}</span>
+          <span class="pc-txt">${j + 1}. ${esc(rotulo(x, n))}${x.t ? ` · ${esc(x.t)}` : ""}<small>${tipo}</small></span></button>`; }).join("");
+      return `<details class="pc-tema"${aqui ? " open" : ""}><summary><span>${esc(t.k)} ${esc(t.t)}</span><small>${ok} / ${t.pasos.length}</small></summary>${items}</details>`; }).join("");
+    const nt = notaTar(n, TT), nl = notaLec(n, L);
+    const ev = (a, ico, txt, nota, hay) => !hay ? "" : `<button class="pc-it pc-ev${esteCap && q === a ? " act" : ""}${nota !== null ? " ya" : ""}" data-acc="${a}:${n}"><span class="pc-chk" aria-hidden="true">${nota !== null ? "✓" : ""}</span>
+      <span class="pc-txt">${ico} ${txt}<small>${nota !== null ? `Tu nota: ${nota}/100` : a === "tarea" ? `${p.tarea.length} ejercicios` : `${PREG_LEC} preguntas · ${minLec()} min`}</small></span></button>`;
+    return temas + ev("tarea", "📝", `Tarea del capítulo ${n}`, nt, p.tarea.length) + ev("lec", "⏱️", `Lección del capítulo ${n}`, nl, p.pool.length);
+  }
+  function envolver(html, acc) {
+    const h = hechos(), L = lecciones(), T = tareaHecha(), TT = tareas(), n = +acc.split(":")[1];
+    let a = 0, b = 0;
+    const caps = LIBRO.map(c => { const av = avanceCap(c.cap, h, L, T, TT); a += av.hechos; b += av.total;
+      return `<details class="pc-cap" data-pcap="${c.cap}"${c.cap === n ? " open" : ""}><summary><span><b>Capítulo ${c.cap}: ${esc(c.titulo)}</b>
+        <small>${av.hechos} / ${av.total} · ${pct(av.hechos, av.total)} %</small></span></summary><div class="pc-in">${c.cap === n ? panelCap(c.cap, acc, h, T, TT, L) : ""}</div></details>`; }).join("");
+    return `<section class="curso-top"><div class="ct-tit"><small>Curso</small><b>${esc(TIT())}</b></div>
+        <div class="barra-av ct-barra"><span>Avance del curso</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div>
+        <div class="ct-acc"><button class="btn" data-ir="notas">Mis calificaciones</button><button class="btn" data-acc="leccion">Simulador de lecciones</button></div></section>
+      <div class="curso-vista"><div class="curso-main">${html}</div>
+        <aside class="curso-panel" aria-label="Contenido del curso"><h3>Contenido del curso</h3>${caps}</aside></div>`;
+  }
+  function pintarC(acc, html, titulo) {
+    if (acc.startsWith("paso:") || acc.startsWith("tarea:") || acc.startsWith("lec:")) guardar(POS(), acc);
+    pintar(envolver(html, acc), titulo);
+    cuerpo.classList.add("ancho-curso");
+    const pn = cuerpo.querySelector(".curso-panel"), act = pn?.querySelector(".pc-it.act");
+    if (pn && act && getComputedStyle(pn).overflowY === "auto") pn.scrollTop = act.offsetTop - pn.clientHeight / 3;
+  }
+  cuerpo.addEventListener("toggle", e => {           // el contenido de cada capítulo del panel se arma al desplegarlo
+    const d = e.target; if (!d.matches?.(".pc-cap") || !d.open) return;
+    const box = d.querySelector(".pc-in"); if (box.childElementCount) return;
+    const n = +d.dataset.pcap, sx = String(leer(POS(), "") || "");
+    box.innerHTML = panelCap(n, sx.split(":")[1] == n ? sx : `x:${n}`, hechos(), tareaHecha(), tareas(), lecciones());
+  }, true);
+
   function cajaTarea(n, TT = tareas()) {
     const p = plan(n), t = TT[n], nt = notaTar(n, TT);
     if (!p.tarea.length) return `<div class="lec-cap"><div><h3>2️⃣ Tarea del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: este capítulo
@@ -369,9 +397,11 @@
     parar(); entrar(n);
     await textos(n);
     const p = plan(n), it = p.temas.findIndex(t => t.k === k), t = p.temas[it], h = hechos(), T = tareaHecha(), N = t.pasos.length;
-    const cab = migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], [`${k} ${t.t}`]]);
+    const cab = `<div class="mini2" style="margin-bottom:4px">Capítulo ${n} · ${esc(cap(n).titulo)}</div>`;
+    const antTema = p.temas.slice(0, it).reverse().find(x => x.pasos.length), sigCap = LIBRO[LIBRO.findIndex(c => c.cap === n) + 1];
+    const atras = i ? [`paso:${n}:${k}:${i - 1}`, "Anterior"] : antTema ? [`paso:${n}:${antTema.k}:${antTema.pasos.length - 1}`, "Anterior"] : null;
     const sigTema = p.temas.slice(it + 1).find(x => x.pasos.length);
-    if (!N) return pintar(cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema todavía no tiene ejercicios.</p>
+    if (!N) return pintarC(`tema:${n}:${k}`, cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema todavía no tiene ejercicios.</p>
       <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>${sigTema ? `<button class="btn fuerte" data-acc="tema:${n}:${sigTema.k}">${sigTema.k} ${esc(sigTema.t)} →</button>` : ""}</div>`, `${k} ${t.t}`);
     i = Math.max(0, Math.min(i, N - 1));          // se puede ir a cualquier ejercicio, sin esperas
     const x = t.pasos[i], ej = x.tipo === "e", tx = TXT.get(x.id), ok = listo(x, h, T), reg = registro()[x.id];
@@ -390,13 +420,13 @@
     const mapa = t.pasos.map((y, j) => { const hecho = listo(y, h, T);
       return `<button data-acc="paso:${n}:${k}:${j}" class="${j === i ? "act" : ""}${hecho ? " ya" : ""}" title="${esc(y.tipo === "e" ? `Ejemplo ${numEj(y, n)}` : etq(y))}">${j + 1}</button>`; }).join("");
     const ult = i === N - 1;
-    pintar(cab + `<div class="paso-cab"><h2 class="titulo">${k} ${esc(t.t)}</h2><b>Ejercicio ${i + 1} de ${N}</b></div>
+    pintarC(`paso:${n}:${k}:${i}`, cab + `<div class="paso-cab"><h2 class="titulo">${k} ${esc(t.t)}</h2><b>Ejercicio ${i + 1} de ${N}</b></div>
       <div class="mapa-paso">${mapa}</div>
       <article class="revision clase"><header><span class="num">${esc(nombre)}</span><span class="etq ${conVideo ? "vid" : "lee"}">${practica ? "✏️ Para resolver" : conVideo ? "🎬 Con video" : "📖 Para estudiar"}</span>${x.t ? `<span class="tema">${esc(x.t)}</span>` : ""}</header>
         <div class="cuerpo">${contenido}</div></article>
-      <div class="paso-pie"><button class="btn" data-acc="${i ? `paso:${n}:${k}:${i - 1}` : `cap:${n}`}">← ${i ? "Anterior" : `Capítulo ${n}`}</button>
+      <div class="paso-pie">${atras ? `<button class="btn" data-acc="${atras[0]}">← ${atras[1]}</button>` : "<span></span>"}
         <span id="paso-aviso" role="status"></span>
-        <button class="btn" id="paso-sig" data-acc="${!ult ? `paso:${n}:${k}:${i + 1}` : sigTema ? `tema:${n}:${sigTema.k}` : p.tarea.length ? `tarea:${n}` : `cap:${n}`}">${!ult ? "Siguiente ejercicio" : sigTema ? `Tema ${sigTema.k}` : p.tarea.length ? "Ir a la tarea" : "Terminar"} →</button></div>`, `${k} ${t.t}`);
+        <button class="btn" id="paso-sig" data-acc="${!ult ? `paso:${n}:${k}:${i + 1}` : sigTema ? `paso:${n}:${sigTema.k}:0` : p.tarea.length ? `tarea:${n}` : p.pool.length ? `lec:${n}` : sigCap ? `cap:${sigCap.cap}` : `paso:${n}:${k}:${i}`}">${!ult ? "Siguiente ejercicio" : sigTema ? `Tema ${sigTema.k}` : p.tarea.length ? "Ir a la tarea" : p.pool.length ? "Ir a la lección" : sigCap ? `Capítulo ${sigCap.cap}` : "Fin del curso"} →</button></div>`, `${k} ${t.t}`);
     estadoPaso();
     if (conVideo && $("yt-paso")) ponerVideo(pas);
     pas.tic = setInterval(latido, 500);
@@ -525,14 +555,14 @@
     let t = tareas()[n];
     if (!t?.ids) { t = { ...(t?.prev ? { prev: t.prev } : {}), ids: p.tarea.map(x => x.id), resp: {}, archivos: [], inicio: Date.now(), fin: null }; if (t.ids.length) guardarTar(n, t); }
     const ps = preguntasTar(n, t);
-    if (!ps.length) return pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<h2 class="titulo">Tarea del capítulo ${n}</h2>
+    if (!ps.length) return pintarC(`tarea:${n}`, migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<h2 class="titulo">Tarea del capítulo ${n}</h2>
       <p class="origen">En preparación: este capítulo todavía no tiene ejercicios con respuesta final para calificar.</p>
       <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button></div>`, `Tarea · Capítulo ${n}`);
     if (!t.fin) {
       const hoja = ps.map((x, k) => { const o = opcionesTar(n, x);
         return `<article class="revision" id="tq-${x.id}"><header><span class="num">Ejercicio ${k + 1} de ${ps.length}</span><span class="tema">${esc(etq(x))}</span></header>
           <div class="cuerpo">${enunciado(x, "Ejercicio " + (k + 1))}<p class="tar-pide">${o.ops ? "Marca tu respuesta final:" : "Marca la opción que obtuviste:"}</p>${botonesTar(n, x, o, t.resp[x.id])}</div></article>`; }).join("");
-      pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<h2 class="titulo" style="margin-bottom:6px">Tarea del capítulo ${n}: ${esc(c.titulo)}</h2>
+      pintarC(`tarea:${n}`, migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<h2 class="titulo" style="margin-bottom:6px">Tarea del capítulo ${n}: ${esc(c.titulo)}</h2>
         <div class="instrucciones"><ul>
           <li>Resuelve los <b>${ps.length} ejercicios</b> en tu cuaderno, con todo el desarrollo.</li>
           <li>Toma foto de tus hojas (<b>JPG</b>) o escanéalas en <b>PDF</b> y súbelas abajo. Puedes subir varios archivos.</li>
@@ -556,7 +586,7 @@
           <span>${e === "mal" ? `Marcaste <b>${tuya.toLowerCase()})</b> · ` : ""}Respuesta correcta: <b>${o.r.toLowerCase()})</b></span><span class="tema" style="margin-left:auto">${esc(etq(x))}</span></header>
         <div class="cuerpo">${enunciado(x, "Ejercicio " + (k + 1))}${marcas}
           <div class="sol-lec"><h4>Solución</h4>${videoDe(x, etq(x).toLowerCase())}${solucionDe(x)}</div></div></article>`; }).join("");
-    pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${t.nota}</span><small>/100</small></div>
+    pintarC(`tarea:${n}`, migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Tarea"]]) + `<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${t.nota}</span><small>/100</small></div>
         <div><h2>Tarea del capítulo ${n}</h2><p>${r.ok} de ${ps.length} respuestas finales correctas · entregada el ${new Date(t.fin).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" })}</p>
         <p>Revisa abajo la solución de cada ejercicio y compárala con tu desarrollo.</p></div></section>
       <section class="subida"><h3>📎 Tu desarrollo</h3>${listaArch(n, t, false)}</section>
@@ -617,7 +647,7 @@
     await textos(n);
     const c = cap(n), l = lecciones()[n];
     if (!l || !l.ids) {
-      pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Lección"]]) + `<h2 class="titulo">Lección del capítulo ${n}: ${esc(c.titulo)}</h2>
+      pintarC(`lec:${n}`, migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Lección"]]) + `<h2 class="titulo">Lección del capítulo ${n}: ${esc(c.titulo)}</h2>
         <div class="instrucciones"><ul>
           <li><b>${PREG_LEC} preguntas</b> elegidas al azar de los ejercicios del capítulo.</li>
           <li>Tienes <b>${minLec()} minutos</b>. El tiempo empieza al tocar «Empezar» y sigue corriendo aunque cierres la página; al terminarse, la lección se entrega sola.</li>
@@ -636,7 +666,7 @@
         <div class="cuerpo">${enunciado(p, "Pregunta " + (k + 1))}${p.r
           ? `<div class="opciones" role="radiogroup" aria-label="Tu respuesta a la pregunta ${k + 1}">${[...LETRAS.slice(0, p.o || 5)].map(x => `<button class="opcion" role="radio" data-cresp="${n}:${p.id}:${x}" aria-checked="${l.resp[p.id] === x}">${x.toLowerCase()})</button>`).join("")}</div>`
           : `<button class="hice" data-cresp="${n}:${p.id}:hecho" aria-pressed="${l.resp[p.id] === "hecho"}">✓ Ya lo resolví en mi cuaderno</button>`}</div></article>`).join("");
-      pintar(`<h2 class="titulo" style="margin-bottom:6px">Lección del capítulo ${n}: ${esc(c.titulo)}</h2>
+      pintarC(`lec:${n}`, `<h2 class="titulo" style="margin-bottom:6px">Lección del capítulo ${n}: ${esc(c.titulo)}</h2>
         <p class="origen lec-avance" style="margin:0 0 14px;font-size:.95rem"></p>${hoja}
         <div class="acciones" style="justify-content:space-between;align-items:center"><span class="lec-avance"></span><button class="btn ambar" data-acc="centregar:${n}" style="font-size:1.05rem;padding:13px 24px">Entregar la lección</button></div>`, `Lección · Capítulo ${n}`);
       avanceLec(n); relojCap(); ctic = setInterval(relojCap, 500);
@@ -656,7 +686,7 @@
           ${p.r ? "" : `<div class="autoeval"><span>¿Tu resultado coincide con la solución?</span>
             <button class="btn chico verde" data-auto="${n}:${p.id}:1" aria-pressed="${l.auto?.[p.id] === 1}">✓ Me salió bien</button>
             <button class="btn chico roja" data-auto="${n}:${p.id}:0" aria-pressed="${l.auto?.[p.id] === 0}">✗ No me salió</button></div>`}</div></article>`; }).join("");
-    pintar(migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Lección"]]) + `<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${Math.round(r.ok / r.n * 100)}</span><small>/100</small></div>
+    pintarC(`lec:${n}`, migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], ["Lección"]]) + `<section class="nota" style="margin-bottom:18px"><div class="grande"><span>${Math.round(r.ok / r.n * 100)}</span><small>/100</small></div>
         <div><h2>Lección del capítulo ${n}</h2><p>${r.ok} de ${ps.length} bien resueltas${l.porTiempo ? " · se entregó al terminarse el tiempo" : ""} · tiempo usado ${mmss((l.fin - l.inicio) / 1000)}</p>
         ${pendientes ? `<p>Te falta comparar ${pendientes} ejercicio${pendientes === 1 ? "" : "s"} de cuaderno con su solución: márcalos abajo y la nota se actualiza.</p>` : ""}
         ${n === LIBRO.length ? `<p>🎉 <b>¡Terminaste la lección del último capítulo del curso!</b></p>` : ""}</div></section>

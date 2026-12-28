@@ -260,6 +260,31 @@
   .barra-av { display: flex; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .barra-av .pista { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.22); overflow: hidden; }
   .barra-av .pista i { display: block; height: 100%; background: var(--ambar); transition: width .3s; }
+  /* vista del curso tipo reproductor: contenido a la izquierda, panel «Contenido del curso» a la derecha (28-dic-2026) */
+  #aula-cuerpo.ancho-curso { max-width: 1480px; }
+  .curso-top { display: flex; align-items: center; gap: 12px 22px; flex-wrap: wrap; background: var(--azul); color: #fff; border-radius: var(--radio); padding: 12px 18px; margin-bottom: 16px; }
+  .ct-tit small { display: block; opacity: .75; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; } .ct-tit b { font-size: 1.1rem; }
+  .curso-top .ct-barra { flex: 1; min-width: 240px; } .ct-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ct-acc .btn { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.35); }
+  .curso-vista { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+  .curso-main .video-clase { max-width: none; }
+  .curso-panel { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow-y: auto; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); }
+  .curso-panel > h3 { font-size: 1rem; padding: 14px 16px; margin: 0; border-bottom: 1px solid var(--linea); position: sticky; top: 0; background: var(--papel); z-index: 1; }
+  .pc-cap { border-bottom: 1px solid var(--linea); }
+  .pc-cap > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; justify-content: space-between; gap: 10px; background: #F7F9FC; }
+  .pc-cap > summary::-webkit-details-marker, .pc-tema > summary::-webkit-details-marker { display: none; }
+  .pc-cap > summary::after, .pc-tema > summary::after { content: "⌄"; color: var(--suave); transition: transform .2s; }
+  .pc-cap[open] > summary::after, .pc-tema[open] > summary::after { transform: rotate(180deg); }
+  .pc-cap > summary b { display: block; font-size: .95rem; } .pc-cap > summary small, .pc-tema > summary small { color: var(--suave); font-size: .78rem; }
+  .pc-tema > summary { list-style: none; cursor: pointer; padding: 9px 16px 9px 22px; display: flex; gap: 8px; align-items: baseline; font-weight: 600; font-size: .9rem; }
+  .pc-tema > summary span { flex: 1; } .pc-tema > summary::after { order: 3; }
+  .pc-it { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 8px 16px 8px 26px; cursor: pointer; font: inherit; font-size: .88rem; color: var(--tinta); }
+  .pc-it:hover { background: #F2F5FA; } .pc-it.act { background: #E6EEF8; box-shadow: inset 3px 0 0 var(--azul); font-weight: 700; }
+  .pc-chk { flex: none; width: 18px; height: 18px; border: 2px solid #9AA6B8; border-radius: 4px; display: grid; place-items: center; font-size: .75rem; color: #fff; margin-top: 1px; }
+  .pc-it.ya .pc-chk { background: var(--azul); border-color: var(--azul); }
+  .pc-txt small { display: block; color: var(--suave); font-size: .76rem; font-weight: 400; margin-top: 2px; }
+  .pc-ev { padding-left: 16px; border-top: 1px dashed var(--linea); }
+  @media (max-width: 960px) { .curso-vista { grid-template-columns: 1fr; } .curso-panel { position: static; max-height: none; } }
   .barra-av.clara .pista { background: var(--linea); } .barra-av.clara .pista i { background: var(--verde); }
   .clase .etq { font-size: .78rem; font-weight: 800; border-radius: 99px; padding: 3px 10px; }
   .etq.vid { background: #FDECEC; color: #A32020; } .etq.lee { background: #E8F0FB; color: var(--azul2); } .etq.lec { background: #FFF1CC; color: #7A5200; }
@@ -334,7 +359,9 @@
   .desp-op { display: flex; gap: 10px; align-items: center; padding: 8px 8px; border-radius: 8px; cursor: pointer; }
   .desp-op:hover { background: #EEF3FD; } .desp-op input { width: 17px; height: 17px; accent-color: var(--azul); }
   .chip .quitar { background: none; border: 0; color: inherit; font-size: 1.1rem; line-height: 1; padding: 0 0 0 6px; }
-  .bloque-ug { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 20px; margin-bottom: 18px; }
+  .prep-sec { margin-bottom: 26px; } .prep-sec > h4 { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; margin: 0 0 10px; color: var(--azul); }
+.prep-sec > h4 span { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--azul); color: #fff; font-size: .9rem; }
+.bloque-ug { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 20px; margin-bottom: 18px; }
   .bloque-ug h4 { font-family: Georgia, serif; font-size: 1.3rem; color: var(--azul); margin: 2px 0 0; }
   .bloque-ug .materia { box-shadow: none; }
   .test-lista { list-style: none; counter-reset: tp; padding: 0; margin: 0; display: grid; gap: 8px; }
@@ -415,7 +442,7 @@
         <h1>Aula <span>virtual</span></h1>
       </div>
       <div class="mini">Preparación para el ingreso a la universidad</div>
-      <p>Elige la universidad a la que quieres entrar y tu carrera: aquí encuentras los simuladores de examen, los exámenes pasados resueltos en video y el curso interactivo para prepararte.</p>
+      <p>Elige la universidad a la que quieres entrar y tu carrera: aquí encuentras los cursos interactivos por materia, los simuladores de examen y los exámenes anteriores resueltos en video.</p>
     </div>
   </section>
   <div class="ancho">
@@ -517,7 +544,7 @@
 
 <!-- ============ AULA DE EXÁMENES PASADOS ============ -->
 <main id="vista-pasados" hidden>
-  <div class="barra"><div class="ancho"><button class="btn salir" data-ir="inicio">← <span class="largo">Página principal</span><span class="corto">Inicio</span></button><div class="tit">Aula de exámenes pasados</div></div></div>
+  <div class="barra"><div class="ancho"><button class="btn salir" data-ir="inicio">← <span class="largo">Página principal</span><span class="corto">Inicio</span></button><div class="tit">Exámenes anteriores</div></div></div>
   <div class="ancho pagina" id="pasados-cuerpo"></div>
 </main>
 
@@ -726,30 +753,42 @@
   let modo = (() => { try { return sessionStorage.getItem(MODO); } catch { return null; } })();
   const ponerModo = m => { modo = m; try { m ? sessionStorage.setItem(MODO, m) : sessionStorage.removeItem(MODO); } catch {} };
   const conClave = tarjeta;
+  // Orden de la preparación (pedido de Pablo, 28-dic-2026): 1) cursos de las materias (Matemáticas, Física, Química, Biología…),
+  // 2) simuladores, 3) exámenes anteriores (ESPOL) y 4) mis calificaciones.
   function recursos() {
     // Materias del examen de ESPOL según las carreras elegidas (página oficial «Programa Curricular»).
-    const EM = window.ESPOL_MATERIAS || {}, me = new Set(elegidas().filter(c => c.u.includes("espol")).flatMap(c => c.me || []));
-    const conMat = me.has("mat") || me.has("matb");
-    const espol = `<p class="origen" style="margin:0 0 14px">Materias del examen de ESPOL para ${me.size ? "tus carreras" : "esta carrera"}:
-        ${[...me].map(m => `<a href="${EM[m].pdf}" target="_blank" rel="noopener">${esc(EM[m].n)} (temario oficial)</a>`).join(" · ")}</p>
-      <div class="materias cuatro">
-      ${conMat ? tarjeta("sim:matematicas", "Simulador de examen de Matemáticas", "20 preguntas en 1 hora 30 minutos: lógica y conjuntos, números reales, funciones, trigonometría, geometría, matrices, vectores…" + (me.has("matb") && !me.has("mat") ? " (Matemática básica es una parte de este temario.)" : ""), "Ver las instrucciones →") : ""}
-      ${me.has("fis") ? tarjeta("sim:fisica", "Simulador de examen de Física", "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →") : ""}
-      ${me.has("qui") ? tarjeta(null, "Simulador de examen de Química", "Preguntas del temario oficial de Química de ESPOL.") : ""}
-      ${me.has("arte") ? tarjeta(null, "Curso de Ciencia para arte", "El temario oficial de Ciencia para arte de ESPOL, con ejercicios resueltos.") : ""}
-      ${tarjeta("notas", "Mis calificaciones", "Tus notas de cada tarea y lección por capítulo, las de los simuladores de examen y tu promedio en Matemáticas y Física.", "Ver mis calificaciones →")}
-      ${tarjeta("cg", "Simulador de examen de Conocimientos generales", "100 preguntas en 1 hora: razonamiento abstracto, lenguaje y razonamiento lógico, con la solución de cada pregunta al entregar.", "Ver las instrucciones →")}
-      ${conMat || me.has("fis") ? tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →") : ""}
-      ${conMat ? conClave("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 ejercicios y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
-      ${me.has("fis") ? conClave("aula:fis", "Aula virtual · Curso de Física", "Física Pre ESPOL capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
-    </div>`;
-    const bloques = [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort();
-    const ug = bloques.map(b => { const B = UGB[b], para = elegidas().filter(c => c.b === b).map(c => c.n);
-      return `<div class="bloque-ug"><div class="mini2">Bloque de conocimiento ${b}</div><h4>${esc(B.nombre)}</h4><p class="origen" style="margin:2px 0 14px">Para ${esc(para.join(", "))}. Materias del examen: ${B.materias.map(m => UGM[m]).join(", ")}.</p>
-        <div class="materias cuatro">${B.materias.map(m => conClave(`ug:${b}:${m}`, `Curso de ${UGM[m]}`, (window.UG_CURSOS || {})[m] ? "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos. Incluye las preguntas de la guía de la UG." : "Las preguntas de la guía de estudio de la UG resueltas paso a paso, organizadas por unidades en el orden del temario, con tu avance.", "Entrar al curso →")).join("")}
-        ${conClave(`ugsim:${b}`, "Simulacro del bloque", `Preguntas al azar de ${B.materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →")}</div></div>`; }).join("");
-    const bloque = (k, html) => elec.u.length > 1 ? `<div class="bloque-uni"><h4>${logo(k)} ${k === "ug" ? "Universidad de Guayaquil" : "ESPOL"}</h4>${html}</div>` : html;
-    return (elec.u.includes("espol") ? bloque("espol", espol) : "") + (elec.u.includes("ug") ? bloque("ug", ug) : "");
+    const EM = window.ESPOL_MATERIAS || {}, conE = elec.u.includes("espol"), conU = elec.u.includes("ug"), dos = conE && conU;
+    const me = new Set(elegidas().filter(c => c.u.includes("espol")).flatMap(c => c.me || []));
+    const conMat = conE && (me.has("mat") || me.has("matb")), conFis = conE && me.has("fis");
+    const de = u => dos ? ` · ${u}` : "";
+    const bloques = conU ? [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort() : [];
+    const ORDEN_M = ["mat", "mat4", "fis", "qui", "bio"], rango = m => { const i = ORDEN_M.indexOf(m); return i < 0 ? 9 : i; };
+    const ugMats = [...new Map(bloques.flatMap(b => UGB[b].materias.map(m => [m, b]))).entries()].sort((x, y) => rango(x[0]) - rango(y[0]));
+    const cursoUG = ([m, b]) => tarjeta(`ug:${b}:${m}`, `Curso de ${UGM[m]}${de("UG")}`, "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos.", "Entrar al curso →");
+    const cursos = [
+      conMat && tarjeta("aula", `Curso de Matemáticas${de("ESPOL")}`, "Capítulo por capítulo: avanza video por video y ejercicio por ejercicio, entrega la tarea de 15 ejercicios y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →"),
+      ...ugMats.filter(([m]) => rango(m) < 2).map(cursoUG),
+      conFis && tarjeta("aula:fis", `Curso de Física${de("ESPOL")}`, "Capítulo por capítulo: avanza video por video y ejercicio por ejercicio, entrega la tarea de 15 y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →"),
+      ...ugMats.filter(([m]) => rango(m) === 2).map(cursoUG),
+      conE && me.has("qui") && tarjeta(null, `Curso de Química${de("ESPOL")}`, "El temario oficial de Química de ESPOL, con ejercicios resueltos."),
+      ...ugMats.filter(([m]) => rango(m) >= 3).map(cursoUG),
+      conE && me.has("arte") && tarjeta(null, `Curso de Ciencia para arte${de("ESPOL")}`, "El temario oficial de Ciencia para arte de ESPOL, con ejercicios resueltos."),
+    ].filter(Boolean);
+    const sims = [
+      conMat && tarjeta("sim:matematicas", `Simulador de Matemáticas${de("ESPOL")}`, "20 preguntas en 1 hora 30 minutos: lógica y conjuntos, números reales, funciones, trigonometría, geometría, matrices, vectores…" + (me.has("matb") && !me.has("mat") ? " (Matemática básica es una parte de este temario.)" : ""), "Ver las instrucciones →"),
+      conFis && tarjeta("sim:fisica", `Simulador de Física${de("ESPOL")}`, "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →"),
+      conE && me.has("qui") && tarjeta(null, `Simulador de Química${de("ESPOL")}`, "Preguntas del temario oficial de Química de ESPOL."),
+      ...bloques.map(b => tarjeta(`ugsim:${b}`, `Simulacro del bloque ${b}${de("UG")}`, `${esc(UGB[b].nombre)}: preguntas al azar de ${UGB[b].materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →")),
+      tarjeta("cg", "Simulador de Conocimientos generales", "100 preguntas en 1 hora: razonamiento abstracto, lenguaje y razonamiento lógico, con la solución de cada pregunta al entregar.", "Ver las instrucciones →"),
+    ].filter(Boolean);
+    const sec = (n, t, html, nota = "") => `<div class="prep-sec"><h4><span>${n}</span>${t}</h4>${nota}<div class="materias cuatro">${html}</div></div>`;
+    const notaE = conE && me.size ? `<p class="origen" style="margin:0 0 12px">Materias del examen de ESPOL: ${[...me].map(m => `<a href="${EM[m].pdf}" target="_blank" rel="noopener">${esc(EM[m].n)} (temario oficial)</a>`).join(" · ")}</p>` : "";
+    const notaU = bloques.length ? `<p class="origen" style="margin:0 0 12px">${bloques.map(b => `UG, bloque ${b} (${esc(UGB[b].nombre)}): ${UGB[b].materias.map(m => UGM[m]).join(", ")}`).join(" · ")}</p>` : "";
+    let k = 0;
+    return (cursos.length ? sec(++k, "Cursos", cursos.join(""), notaE + notaU) : "")
+      + sec(++k, "Simuladores", sims.join(""))
+      + (conMat || conFis ? sec(++k, "Exámenes anteriores", tarjeta("pasados", "Exámenes anteriores", "Exámenes de admisión de ESPOL de años anteriores de Matemáticas y Física, resueltos en video ejercicio por ejercicio.", "Ver los exámenes →")) : "")
+      + sec(++k, "Mis calificaciones", tarjeta("notas", "Mis calificaciones", "Tus notas de cada tarea y lección por capítulo, las de los simuladores y tu promedio por materia.", "Ver mis calificaciones →"));
   }
   $("unis").onclick = e => { const b = e.target.closest("[data-uni]"); if (!b) return;
     const k = b.dataset.uni; elec.u = elec.u.includes(k) ? elec.u.filter(x => x !== k) : [...elec.u, k].sort(); pintarEleccion(); };
@@ -903,13 +942,13 @@
     } else if (k === undefined) {
       const lista = V[materia] || [];
       const anios = [...new Set(lista.map(e => e.anio))];
-      c.innerHTML = migas([["Exámenes pasados", "inicio"], [NOMBRE[materia]]]) + `<h2 class="titulo">Exámenes resueltos de ${NOMBRE[materia]}</h2>` + (lista.length
+      c.innerHTML = migas([["Exámenes anteriores", "inicio"], [NOMBRE[materia]]]) + `<h2 class="titulo">Exámenes resueltos de ${NOMBRE[materia]}</h2>` + (lista.length
         ? anios.map(a => `<section class="seccion" style="margin:0 0 28px"><h3>${a}</h3><div class="materias">${lista.map((e, i) => e.anio !== a ? "" : `<button class="materia examen-pas${e.videos.length ? "" : " sin"}" data-pas="${materia}:${i}">
             <span class="candado ${e.videos.length ? "listo" : ""}">${e.videos.length ? "▶ " + e.videos.length + " videos" : "Próximamente"}</span><h2>${e.titulo}</h2><div class="temas">${e.sub}</div></button>`).join("")}</div></section>`).join("")
         : `<p class="origen">Todavía no hay exámenes resueltos de esta materia.</p>`);
     } else {
       const e = V[materia][k];
-      c.innerHTML = migas([["Exámenes pasados", "inicio"], [NOMBRE[materia], materia], [e.titulo]]) + `<h2 class="titulo" style="margin-bottom:6px">${e.titulo}</h2><p class="origen" style="margin:0 0 18px">${e.sub}</p>` + (e.videos.length
+      c.innerHTML = migas([["Exámenes anteriores", "inicio"], [NOMBRE[materia], materia], [e.titulo]]) + `<h2 class="titulo" style="margin-bottom:6px">${e.titulo}</h2><p class="origen" style="margin:0 0 18px">${e.sub}</p>` + (e.videos.length
         ? `<div class="videos">${e.videos.map(([n, id], i) => `<article class="video"><h4>Ejercicio ${n} <small style="color:var(--suave);font-weight:400">· ${i + 1} de ${e.videos.length}</small></h4><button class="marco" data-yt="${id}" aria-label="Reproducir el ejercicio ${n}"><img loading="lazy" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""></button>
             <div class="video-pie">${i ? `<button class="btn" data-mover="-1">← Anterior</button>` : ""}${i < e.videos.length - 1 ? `<button class="btn fuerte" data-mover="1">Siguiente →</button>` : `<button class="btn fuerte" data-pas="${materia}">Ver otro examen →</button>`}</div></article>`).join("")}</div>`
         : `<p class="origen">Los videos de este examen todavía no están listos. Muy pronto estarán aquí.</p>`);
@@ -991,8 +1030,8 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261260";</script>
-<script src="aula.js?v=20261260"></script>
+<script>window.AULA_V = "20261280";</script>
+<script src="aula.js?v=20261280"></script>
 <script src="notas.js?v=20261224"></script>
 <script src="test.js?v=20261248"></script>
 <script src="generales.js?v=20261209"></script>
