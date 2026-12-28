@@ -97,7 +97,7 @@
     const t = TXT.get(it.id);
     if (!t) return img(it.id, it.h, alt);
     return `<div class="texto">${t.enun}${t.figura ? `<div class="figura">${t.figura}</div>` : ""}</div>`
-      + (t.usar_imagen ? `<p class="origen" style="margin:8px 0 4px">Figura del libro:</p>${img(it.id, it.h, alt)}` : "")
+      + (t.usar_imagen ? `<p class="origen" style="margin:8px 0 4px">Figura:</p>${img(it.id, it.h, alt)}` : "")
       + ((t.ops || []).some(o => String(o).trim()) ? `<ol class="ops-txt">${t.ops.map(o => `<li>${o}</li>`).join("")}</ol>` : "");
   }
   const cuerpoSol = t => `<div class="texto">${t.sol}<p class="resp-final"><b>Respuesta:</b> ${t.resp}</p>${t.nota ? `<p class="origen">Nota: ${t.nota}</p>` : ""}</div>`;
@@ -299,8 +299,8 @@
   }
   function cajaLeccion(n, nota = notaLec(n)) {
     const p = plan(n), l = lecciones()[n];
-    if (!p.pool.length) return `<div class="lec-cap"><div><h3>3️⃣ Lección del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: el libro no trae
-      respuestas de este capítulo.</span></div></div>`;
+    if (!p.pool.length) return `<div class="lec-cap"><div><h3>3️⃣ Lección del capítulo ${n}</h3><span class="origen" style="margin:0">En preparación: este capítulo todavía no tiene
+      respuestas para la lección.</span></div></div>`;
     const enCurso = l?.ids && !l.fin;
     return `<div class="lec-cap"><div><h3>${nota !== null ? "✅" : "3️⃣"} Lección del capítulo ${n}</h3><span class="origen" style="margin:0">${PREG_LEC} preguntas al azar · ${minLec()} minutos.
       Al entregarla ves tu nota y el solucionario.${nota !== null ? ` <b>Tu nota: ${nota}/100.</b>` : enCurso ? " <b>Tienes una lección en curso: el tiempo sigue corriendo.</b>" : ""}</span></div>
@@ -371,7 +371,7 @@
     const p = plan(n), it = p.temas.findIndex(t => t.k === k), t = p.temas[it], h = hechos(), T = tareaHecha(), N = t.pasos.length;
     const cab = migas([["Curso", "portada"], [`Capítulo ${n}`, `cap:${n}`], [`${k} ${t.t}`]]);
     const sigTema = p.temas.slice(it + 1).find(x => x.pasos.length);
-    if (!N) return pintar(cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema no tiene ejercicios en el libro.</p>
+    if (!N) return pintar(cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema todavía no tiene ejercicios.</p>
       <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>${sigTema ? `<button class="btn fuerte" data-acc="tema:${n}:${sigTema.k}">${sigTema.k} ${esc(sigTema.t)} →</button>` : ""}</div>`, `${k} ${t.t}`);
     i = Math.max(0, Math.min(i, N - 1));          // se puede ir a cualquier ejercicio, sin esperas
     const x = t.pasos[i], ej = x.tipo === "e", tx = TXT.get(x.id), ok = listo(x, h, T), reg = registro()[x.id];
@@ -422,7 +422,7 @@
     if (p.r && !t?.resp) s += `<p class="resp-final"><b>Respuesta correcta:</b> ${p.r.toLowerCase()})</p>`;
     if (t) s += cuerpoSol(t);
     else if (!p.r && p.hr) s += `<p class="origen">La respuesta de este ejercicio empieza en el número resaltado.</p>${img(p.id + "r", p.hr, "Respuesta del " + nombre)}`;
-    else if (!p.r) s += `<p class="origen">El libro no trae la respuesta de este ejercicio.</p>`;
+    else if (!p.r) s += `<p class="origen">Este ejercicio no tiene respuesta final.</p>`;
     return s;
   }
   // ---------- tarea calificable: 15 ejercicios, desarrollo en JPG/PDF + respuesta final ----------

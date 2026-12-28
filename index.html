@@ -741,7 +741,7 @@
       ${tarjeta("cg", "Simulador de examen de Conocimientos generales", "100 preguntas en 1 hora: razonamiento abstracto, lenguaje y razonamiento lógico, con la solución de cada pregunta al entregar.", "Ver las instrucciones →")}
       ${conMat || me.has("fis") ? tarjeta("pasados", "Videos de exámenes pasados", "Exámenes anteriores de Matemáticas y Física resueltos en video, ejercicio por ejercicio y en orden.", "Ver los exámenes resueltos →") : ""}
       ${conMat ? conClave("aula", "Aula virtual · Curso de Fundamentos de Matemáticas", "Capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 ejercicios y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
-      ${me.has("fis") ? conClave("aula:fis", "Aula virtual · Curso de Física", "El libro guía de ESPOL (Física, Bolívar Flores) capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
+      ${me.has("fis") ? conClave("aula:fis", "Aula virtual · Curso de Física", "Física Pre ESPOL capítulo por capítulo: avanza ejercicio por ejercicio, entrega la tarea de 15 y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →") : ""}
     </div>`;
     const bloques = [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort();
     const ug = bloques.map(b => { const B = UGB[b], para = elegidas().filter(c => c.b === b).map(c => c.n);
@@ -991,8 +991,8 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261250";</script>
-<script src="aula.js?v=20261250"></script>
+<script>window.AULA_V = "20261260";</script>
+<script src="aula.js?v=20261260"></script>
 <script src="notas.js?v=20261224"></script>
 <script src="test.js?v=20261248"></script>
 <script src="generales.js?v=20261209"></script>
