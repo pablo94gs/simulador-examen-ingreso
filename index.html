@@ -284,6 +284,17 @@
   .pc-it.ya .pc-chk { background: var(--azul); border-color: var(--azul); }
   .pc-txt small { display: block; color: var(--suave); font-size: .76rem; font-weight: 400; margin-top: 2px; }
   .pc-ev { padding-left: 16px; border-top: 1px dashed var(--linea); }
+  .curso-panel > h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pc-plegar { border: 1px solid var(--linea); background: var(--papel); border-radius: 8px; width: 34px; height: 30px; font-size: 1.1rem; cursor: pointer; color: var(--azul); }
+  .pc-plegar:hover, .pc-abrir:hover { background: #E6EEF8; }
+  .pc-abrir { position: fixed; right: 0; top: 45%; z-index: 20; border: 1px solid var(--linea); border-right: 0; background: var(--papel); color: var(--azul); font: inherit; font-weight: 700;
+    padding: 12px 10px; border-radius: 10px 0 0 10px; cursor: pointer; box-shadow: 0 4px 14px rgba(11,61,110,.18); }
+  .curso-vista:not(.sin-panel) + .pc-abrir { display: none; }
+  .curso-vista.sin-panel { grid-template-columns: minmax(0, 1fr); } .curso-vista.sin-panel .curso-panel { display: none; }
+  .curso-main .paso-cab { margin-bottom: 10px; } .curso-main .paso-cab .titulo { font-size: clamp(1.2rem, 2.2vw, 1.6rem); margin: 0; }
+  .curso-main .clase > header { padding-top: 10px; padding-bottom: 10px; }
+  /* el video entra completo en la pantalla, sin bajar */
+  .curso-main .video-clase .marco { width: min(100%, calc((100vh - 375px) * 16 / 9)); min-width: min(100%, 420px); margin: 0 auto; }
   @media (max-width: 960px) { .curso-vista { grid-template-columns: 1fr; } .curso-panel { position: static; max-height: none; } }
   .barra-av.clara .pista { background: var(--linea); } .barra-av.clara .pista i { background: var(--verde); }
   .clase .etq { font-size: .78rem; font-weight: 800; border-radius: 99px; padding: 3px 10px; }
@@ -638,7 +649,7 @@
 <script src="videos.js?v=20261247"></script>
 <script src="universidades.js?v=20261208c"></script>
 <script src="ug_cursos.js?v=20261238"></script>
-<script src="aula_videos.js?v=20261262"></script>
+<script src="aula_videos.js?v=20261263"></script>
 <script src="oferta.js?v=20261224"></script>
 <script>
 (() => {
@@ -1030,8 +1041,8 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261280";</script>
-<script src="aula.js?v=20261280"></script>
+<script>window.AULA_V = "20261281";</script>
+<script src="aula.js?v=20261281"></script>
 <script src="notas.js?v=20261224"></script>
 <script src="test.js?v=20261248"></script>
 <script src="generales.js?v=20261209"></script>

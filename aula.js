@@ -300,8 +300,9 @@
     return `<section class="curso-top"><div class="ct-tit"><small>Curso</small><b>${esc(TIT())}</b></div>
         <div class="barra-av ct-barra"><span>Avance del curso</span><span class="pista"><i style="width:${pct(a, b)}%"></i></span><span>${pct(a, b)} %</span></div>
         <div class="ct-acc"><button class="btn" data-ir="notas">Mis calificaciones</button><button class="btn" data-acc="leccion">Simulador de lecciones</button></div></section>
-      <div class="curso-vista"><div class="curso-main">${html}</div>
-        <aside class="curso-panel" aria-label="Contenido del curso"><h3>Contenido del curso</h3>${caps}</aside></div>`;
+      <div class="curso-vista${leer("aula_panel_oculto", false) ? " sin-panel" : ""}"><div class="curso-main">${html}</div>
+        <aside class="curso-panel" aria-label="Contenido del curso"><h3><span>Contenido del curso</span><button class="pc-plegar" data-panel="0" title="Ocultar el contenido del curso" aria-label="Ocultar el contenido del curso">»</button></h3>${caps}</aside></div>
+      <button class="pc-abrir" data-panel="1" title="Mostrar el contenido del curso" aria-label="Mostrar el contenido del curso">« Contenido</button>`;
   }
   function pintarC(acc, html, titulo) {
     if (acc.startsWith("paso:") || acc.startsWith("tarea:") || acc.startsWith("lec:")) guardar(POS(), acc);
@@ -402,7 +403,7 @@
     const atras = i ? [`paso:${n}:${k}:${i - 1}`, "Anterior"] : antTema ? [`paso:${n}:${antTema.k}:${antTema.pasos.length - 1}`, "Anterior"] : null;
     const sigTema = p.temas.slice(it + 1).find(x => x.pasos.length);
     if (!N) return pintarC(`tema:${n}:${k}`, cab + `<h2 class="titulo">${k} ${esc(t.t)}</h2><p class="origen">Este tema todavía no tiene ejercicios.</p>
-      <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>${sigTema ? `<button class="btn fuerte" data-acc="tema:${n}:${sigTema.k}">${sigTema.k} ${esc(sigTema.t)} →</button>` : ""}</div>`, `${k} ${t.t}`);
+      <div class="nav-tema"><button class="btn" data-acc="cap:${n}">← Capítulo ${n}</button>${sigTema ? `<button class="btn fuerte" data-acc="tema:${n}:${sigTema.k}">${sigTema.k} ${esc(sigTema.t)} →</button>` : ""}</div>`, `Capítulo ${n} · ${cap(n).titulo}`);
     i = Math.max(0, Math.min(i, N - 1));          // se puede ir a cualquier ejercicio, sin esperas
     const x = t.pasos[i], ej = x.tipo === "e", tx = TXT.get(x.id), ok = listo(x, h, T), reg = registro()[x.id];
     const nombre = ej ? `Ejemplo ${numEj(x, n)}` : etq(x), conVideo = !!VID[x.id], practica = !ej && (x.r || x.rf) ? opcionesTar(n, x) : null;
@@ -420,13 +421,12 @@
     const mapa = t.pasos.map((y, j) => { const hecho = listo(y, h, T);
       return `<button data-acc="paso:${n}:${k}:${j}" class="${j === i ? "act" : ""}${hecho ? " ya" : ""}" title="${esc(y.tipo === "e" ? `Ejemplo ${numEj(y, n)}` : etq(y))}">${j + 1}</button>`; }).join("");
     const ult = i === N - 1;
-    pintarC(`paso:${n}:${k}:${i}`, cab + `<div class="paso-cab"><h2 class="titulo">${k} ${esc(t.t)}</h2><b>Ejercicio ${i + 1} de ${N}</b></div>
-      <div class="mapa-paso">${mapa}</div>
+    pintarC(`paso:${n}:${k}:${i}`, `<div class="paso-cab"><h2 class="titulo">Capítulo ${n} · ${esc(cap(n).titulo)}</h2></div>
       <article class="revision clase"><header><span class="num">${esc(nombre)}</span><span class="etq ${conVideo ? "vid" : "lee"}">${practica ? "✏️ Para resolver" : conVideo ? "🎬 Con video" : "📖 Para estudiar"}</span>${x.t ? `<span class="tema">${esc(x.t)}</span>` : ""}</header>
         <div class="cuerpo">${contenido}</div></article>
       <div class="paso-pie">${atras ? `<button class="btn" data-acc="${atras[0]}">← ${atras[1]}</button>` : "<span></span>"}
         <span id="paso-aviso" role="status"></span>
-        <button class="btn" id="paso-sig" data-acc="${!ult ? `paso:${n}:${k}:${i + 1}` : sigTema ? `paso:${n}:${sigTema.k}:0` : p.tarea.length ? `tarea:${n}` : p.pool.length ? `lec:${n}` : sigCap ? `cap:${sigCap.cap}` : `paso:${n}:${k}:${i}`}">${!ult ? "Siguiente ejercicio" : sigTema ? `Tema ${sigTema.k}` : p.tarea.length ? "Ir a la tarea" : p.pool.length ? "Ir a la lección" : sigCap ? `Capítulo ${sigCap.cap}` : "Fin del curso"} →</button></div>`, `${k} ${t.t}`);
+        <button class="btn" id="paso-sig" data-acc="${!ult ? `paso:${n}:${k}:${i + 1}` : sigTema ? `paso:${n}:${sigTema.k}:0` : p.tarea.length ? `tarea:${n}` : p.pool.length ? `lec:${n}` : sigCap ? `cap:${sigCap.cap}` : `paso:${n}:${k}:${i}`}">${!ult ? "Siguiente ejercicio" : sigTema ? `Tema ${sigTema.k}` : p.tarea.length ? "Ir a la tarea" : p.pool.length ? "Ir a la lección" : sigCap ? `Capítulo ${sigCap.cap}` : "Fin del curso"} →</button></div>`, `Capítulo ${n} · ${cap(n).titulo}`);
     estadoPaso();
     if (conVideo && $("yt-paso")) ponerVideo(pas);
     pas.tic = setInterval(latido, 500);
@@ -1024,6 +1024,8 @@
       for (const o of r.parentElement.children) o.setAttribute("aria-checked", String(lec.resp[k] === o.dataset.resp.split(":")[1]));
       avance(); return;
     }
+    const pl = e.target.closest("[data-panel]");
+    if (pl) { const oculto = pl.dataset.panel === "0"; guardar("aula_panel_oculto", oculto); cuerpo.querySelector(".curso-vista")?.classList.toggle("sin-panel", oculto); return; }
     const b = e.target.closest("[data-acc]");
     if (!b) return;
     const [acc, a, c, d] = b.dataset.acc.split(":");
