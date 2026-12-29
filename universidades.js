@@ -9,6 +9,11 @@
 window.UNIVERSIDADES = {
   espol: { corto: "ESPOL", nombre: "Escuela Superior Politécnica del Litoral", logo: "img/logos/espol.png", color: "#002F6C" },
   ug: { corto: "UG", nombre: "Universidad de Guayaquil (Estatal)", logo: "img/logos/ug.png", color: "#1C4F9C" },
+  // Pedido de Pablo (29-dic-2026): cuatro universidades más, por ahora solo con su oferta y su examen («prox»: la preparación aún no está).
+  epn: { corto: "EPN", nombre: "Escuela Politécnica Nacional (Quito)", logo: "img/logos/epn.png", color: "#021E40", prox: true, ciudad: "Quito" },
+  espoch: { corto: "ESPOCH", nombre: "Escuela Superior Politécnica de Chimborazo (Riobamba)", logo: "img/logos/espoch.png", color: "#BC0613", prox: true, ciudad: "Riobamba" },
+  espe: { corto: "ESPE", nombre: "Universidad de las Fuerzas Armadas ESPE (Sangolquí)", logo: "img/logos/espe.png", color: "#00723D", prox: true, ciudad: "Sangolquí" },
+  uce: { corto: "UCE", nombre: "Universidad Central del Ecuador (Quito)", logo: "img/logos/uce.png", color: "#0076BD", prox: true, ciudad: "Quito" },
 };
 
 /* Bloques de conocimiento de la UG: materias del examen en el orden de su guía. */
@@ -127,3 +132,83 @@ window.AREA_ESPOL = {
   computacion: 1, telecom: 1, electricidad: 1, electronica: 1, mecanica: 1, materiales: 1, naval: 1, petroleos: 1, minas: 1, logistica: 5,
   matematica: 1, estadistica: 1, oceanografia: 2, acuicultura: 2, agricola: 2, productos: 3, audiovisual: 3, arqueologia: 4, auditoriaespol: 5, animacion: 3,
 };
+
+/* Oferta de grado de EPN, ESPOCH, ESPE y UCE (investigada el 29-dic-2026 en sus páginas oficiales; sin tecnologías superiores).
+   Cada carrera: [nombre oficial, id (si ya existe en CARRERAS se le suma la universidad), área del menú]. En ESPE, el grupo del
+   examen de admisión (temario oficial SI-2026). Fuentes:
+   EPN https://www.epn.edu.ec/oferta-de-grado/ · ESPOCH Informe de Rendición de Cuentas 2025, tabla 6 ·
+   ESPE https://www.espe.edu.ec/hub-carreras/ · UCE «Oferta académica vigente de grado 2024» + carreras nuevas de 2025 (prensa). */
+window.OFERTA_NUEVA = {
+  epn: [
+    ["Economía", "economia", 5], ["Física", "fisica", 1], ["Matemática", "matematica", 1], ["Matemática Aplicada", "matapl", 1],
+    ["Administración de Empresas", "administracion", 5], ["Ingeniería de la Producción", "produccion", 1], ["Ingeniería Civil", "civil", 1],
+    ["Ingeniería Ambiental", "ambiental", 2], ["Electricidad", "electricidad", 1], ["Electrónica y Automatización", "electronica", 1],
+    ["Telecomunicaciones", "telecom", 1], ["Tecnologías de la Información", "ti", 1], ["Seguridad de Redes de Información", "ciberseguridad", 1],
+    ["Ciencias de la Computación", "computacion", 1], ["Software", "software", 1], ["Sistemas de Información", "sistemas", 1],
+    ["Ciencia de Datos e Inteligencia Artificial", "datos", 1], ["Geología", "geologia", 2], ["Petróleos", "petroleos", 1], ["Mecánica", "mecanica", 1],
+    ["Materiales", "materiales", 1], ["Mecatrónica", "mecatronica", 1], ["Ingeniería Química", "quimica", 2], ["Agroindustria", "agroindustria", 2],
+  ],
+  espoch: [
+    ["Contabilidad y Auditoría", "auditoria", 5], ["Administración de Empresas", "administracion", 5], ["Finanzas", "finanzas", 5], ["Mercadotecnia", "mercadotecnia", 5],
+    ["Gestión del Transporte", "gestransporte", 5], ["Economía y Comercio", "economia", 5], ["Gestión de la Inteligencia de Negocios", "intnegocios", 5], ["Derecho", "derecho", 4],
+    ["Física", "fisica", 1], ["Matemática", "matematica", 1], ["Estadística", "estadistica", 1], ["Ingeniería Química", "quimica", 2], ["Ingeniería Ambiental", "ambiental", 2],
+    ["Química", "quimicapura", 2], ["Bioquímica y Farmacia", "farmacia", 6], ["Zootecnia", "zootecnia", 2], ["Agroindustria", "agroindustria", 2], ["Medicina Veterinaria", "veterinaria", 2],
+    ["Diseño Gráfico", "grafico", 3], ["Telecomunicaciones", "telecom", 1], ["Electrónica y Automatización", "electronica", 1], ["Software", "software", 1], ["Telemática", "telematica", 1],
+    ["Electricidad", "electricidad", 1], ["Tecnologías de la Información", "ti", 1], ["Ingeniería Automotriz", "automotriz", 1], ["Ingeniería Industrial", "industrial", 1],
+    ["Mecánica", "mecanica", 1], ["Mantenimiento Industrial", "mantenimiento", 1], ["Recursos Naturales Renovables", "recursos", 2], ["Turismo", "turismo", 5],
+    ["Agronomía", "agronomia", 2], ["Ingeniería Forestal", "forestal", 2], ["Minas", "minas", 1], ["Geología Ambiental", "geologia", 2], ["Geomática", "geoespacial", 1],
+    ["Gastronomía", "gastronomia", 4], ["Medicina", "medicina", 6], ["Nutrición y Dietética", "nutricion", 6], ["Promoción de la Salud", "promocionsalud", 6],
+  ],
+  espe: [
+    ["Administración de Empresas", "administracion", 5, 1], ["Comercio Exterior", "comercioexterior", 5, 1], ["Contabilidad y Auditoría", "auditoria", 5, 1],
+    ["Mercadotecnia", "mercadotecnia", 5, 1], ["Economía", "economia", 5, 1], ["Administración y Negocios Digitales", "negociosdigitales", 5, 1],
+    ["Educación Inicial", "edinicial", 4, 2], ["Educación Básica", "edbasica", 4, 2], ["Pedagogía de la Actividad Física y Deporte", "peddeporte", 4, 2],
+    ["Pedagogía de los Idiomas Nacionales y Extranjeros", "pedidiomas", 4, 2], ["Relaciones Internacionales", "relaciones", 4, 2], ["Turismo", "turismo", 5, 2],
+    ["Medicina", "medicina", 6, 3], ["Agropecuaria", "agropecuaria", 2, 3], ["Biotecnología", "biotecnologia", 2, 3],
+    ["Electromecánica", "electromecanica", 1, 4], ["Electrónica y Automatización", "electronica", 1, 4], ["Ingeniería Ambiental", "ambiental", 2, 4],
+    ["Ingeniería Automotriz", "automotriz", 1, 4], ["Ingeniería Civil", "civil", 1, 4], ["Mecánica", "mecanica", 1, 4], ["Mecatrónica", "mecatronica", 1, 4],
+    ["Ingeniería Geoespacial", "geoespacial", 1, 4], ["Tecnologías de la Información", "ti", 1, 4], ["Petroquímica", "petroquimica", 1, 4],
+    ["Software", "software", 1, 4], ["Ingeniería en Telecomunicaciones", "telecom", 1, 4],
+  ],
+  uce: [
+    ["Artes Escénicas", "escenicas", 3], ["Artes Musicales", "musica", 3], ["Artes Plásticas", "plasticas", 3], ["Danza", "danza", 3], ["Arquitectura", "arquitectura", 3],
+    ["Administración de Empresas", "administracion", 5], ["Administración Pública", "adpublica", 5], ["Contabilidad y Auditoría", "auditoria", 5],
+    ["Economía", "economia", 5], ["Estadística", "estadistica", 1], ["Finanzas", "finanzas", 5], ["Ciencias Políticas", "politicas", 4], ["Historia", "historia", 4],
+    ["Sociología", "sociologia", 4], ["Trabajo Social", "trabajosocial", 4], ["Comunicación", "comunicacion", 4], ["Antropología", "antropologia", 4], ["Filosofía", "filosofia", 4],
+    ["Ciencias Policiales y Seguridad Ciudadana", "policiales", 4], ["Derecho", "derecho", 4], ["Educación Básica", "edbasica", 4], ["Educación Inicial", "edinicial", 4],
+    ["Pedagogía de la Informática", "pedinformatica", 4], ["Pedagogía de las Matemáticas y la Física", "pedmatematicas", 4], ["Pedagogía de la Química y Biología", "pedquimica", 4],
+    ["Pedagogía de los Idiomas Nacionales y Extranjeros", "pedidiomas", 4], ["Pedagogía de la Historia y las Ciencias Sociales", "pedhistoria", 4],
+    ["Pedagogía de la Lengua y la Literatura", "pedlengua", 4], ["Pedagogía Técnica de la Mecatrónica", "pedmecatronica", 4], ["Psicopedagogía", "psicopedagogia", 4],
+    ["Enfermería", "enfermeria", 6], ["Imagenología y Radiología", "imagen", 6], ["Laboratorio Clínico", "laboratorio", 6], ["Medicina", "medicina", 6], ["Obstetricia", "obstetricia", 6],
+    ["Odontología", "odontologia", 6], ["Atención Prehospitalaria y Emergencias", "prehospitalaria", 6], ["Fisioterapia", "fisioterapia", 6], ["Fonoaudiología", "fonoaudiologia", 6],
+    ["Terapia Ocupacional", "ocupacional", 6], ["Psicología", "psicologia", 6], ["Psicología Clínica", "psicoclinica", 6], ["Psicología Educativa", "psicoeducativa", 4],
+    ["Pedagogía de la Actividad Física y Deporte", "peddeporte", 4], ["Entrenamiento Deportivo", "deportivo", 4], ["Computación", "computacion", 1], ["Diseño Industrial", "disindustrial", 3],
+    ["Ingeniería Civil", "civil", 1], ["Mecánica", "mecanica", 1], ["Sistemas de Información", "sistemas", 1], ["Ciencia de Datos e Inteligencia Artificial", "datos", 1],
+    ["Ingeniería Ambiental", "ambiental", 2], ["Geología", "geologia", 2], ["Minas", "minas", 1], ["Petróleos", "petroleos", 1], ["Bioprocesos", "bioprocesos", 2],
+    ["Ingeniería Química", "quimica", 2], ["Matemática", "matematica", 1], ["Medicina Veterinaria", "veterinaria", 2], ["Agronomía", "agronomia", 2], ["Turismo", "turismo", 5],
+    ["Biología", "biologia", 2], ["Recursos Naturales Renovables", "recursos", 2], ["Química", "quimicapura", 2], ["Bioquímica y Farmacia", "farmacia", 6],
+  ],
+};
+/* Examen de admisión de cada una (lo que hay que preparar). */
+window.EXAMEN_NUEVO = {
+  epn: { n: "Evaluación para la Admisión a Carreras de Tercer Nivel", d: "Prueba de aptitud, igual para todas las carreras: 50 preguntas en 60 minutos, en computadora (aptitud matemática 20, aptitud espacial 15, aptitud verbal 15).",
+    temas: ["Aptitud matemática: razonamiento lógico y numérico, aritmética, álgebra y geometría plana básica", "Aptitud espacial: figuras, rotaciones, desarrollos, dominós, vistas", "Aptitud verbal: sinónimos, antónimos, analogías, lectura comprensiva, completar oraciones"],
+    web: "https://www.epn.edu.ec/wp-content/uploads/2025/12/3.-Guia-de-Estudio.pdf" },
+  espoch: { n: "Evaluación de Ingreso", d: "Un solo examen para todas las carreras, con los contenidos priorizados de los 3 años de bachillerato. Pesa el 50 % del puntaje de postulación.",
+    temas: ["Matemáticas", "Física", "Química", "Biología", "Lengua y Literatura", "Historia y Ciudadanía", "Emprendimiento"], web: "https://www.espoch.edu.ec/admision-de-carrera" },
+  espe: { n: "Evaluación de conocimientos ESPE", d: "Presencial, 90 minutos. Las materias dependen del grupo de la carrera (temario oficial SI-2026).",
+    grupos: { 1: ["Álgebra", "Geometría analítica"], 2: ["Matemática básica"], 3: ["Álgebra (con trigonometría)", "Química"], 4: ["Álgebra (con trigonometría)", "Física"] },
+    web: "https://drive.google.com/file/d/10Wxo291GA9EPnXekqGkjx8UNtSOmBS0o/view" },
+  uce: { n: "Evaluación de Capacidades y Competencias", d: "Prueba de aptitud (no de conocimientos), igual para todas las carreras: 150 preguntas en 2 horas, virtual. En Artes se suma una prueba de aptitudes artísticas.",
+    temas: ["Razonamiento verbal", "Razonamiento numérico", "Razonamiento lógico y abstracto"], web: "https://admision.uce.edu.ec/" },
+};
+(() => {                                     // suma la oferta nueva a CARRERAS (una carrera con el mismo id se comparte)
+  const C = window.CARRERAS, por = new Map(C.map(c => [c.id, c]));
+  for (const [u, lista] of Object.entries(window.OFERTA_NUEVA)) for (const [n, id, a, g] of lista) {
+    let c = por.get(id);
+    if (!c) { c = { id, n, u: [], a }; C.push(c); por.set(id, c); }
+    if (!c.u.includes(u)) c.u.push(u);
+    if (c.n !== n) (c.nom ??= {})[u] = n;          // nombre propio en esa universidad
+    if (g) (c.grupo ??= {})[u] = g;
+  }
+})();

@@ -176,7 +176,9 @@
       return p; };
     return { T, de, puntaje };
   }
-  const nomU = { ug: "Universidad de Guayaquil", espol: "ESPOL" };
+  const UU = window.UNIVERSIDADES || {};
+  const nomU = u => u === "ug" ? "Universidad de Guayaquil" : u === "espol" ? "ESPOL" : (UU[u]?.nombre || u).replace(/ \(.*\)$/, "");
+  const lugarU = u => `pública, ${UU[u]?.ciudad || "Guayaquil"}`;
   function catalogo() {
     const base = (window.CARRERAS || []).filter(c => W[c.id]).map(c => ({ id: c.id, n: c.n, u: c.u, b: c.b }));
     const extra = EXTRA.filter(([id]) => (OFERTA.carreras[id] || []).length).map(([id, n]) => ({ id, n, u: [] }));
@@ -186,8 +188,8 @@
   const CERCA = ["Guayaquil", "Samborondón", "Milagro"];
   function universidades(c) {
     const li = o => `<li><a href="${esc(o.web)}" target="_blank" rel="noopener">${esc(o.nombre)}</a> (${esc(o.tipo)}, ${esc(o.ciudad)})${o.como ? `<br><small>Se llama: ${esc(o.como)}</small>` : ""}</li>`;
-    const o = otras(c.id), cerca = o.filter(x => CERCA.includes(x.ciudad)), lejos = o.filter(x => !CERCA.includes(x.ciudad));
-    const l = [...c.u.map(u => `<li><b>${nomU[u]}</b> (pública, Guayaquil)${u === "ug" && c.b ? ` · examen del bloque ${c.b}` : ""}</li>`), ...cerca.map(li)];
+    const o = otras(c.id).filter(x => !c.u.some(u => UU[u] && x.nombre === (window.OFERTA?.universidades?.[u]?.nombre))), cerca = o.filter(x => CERCA.includes(x.ciudad)), lejos = o.filter(x => !CERCA.includes(x.ciudad));
+    const l = [...c.u.map(u => `<li><b>${nomU(u)}</b> (${lugarU(u)})${u === "ug" && c.b ? ` · examen del bloque ${c.b}` : ""}</li>`), ...cerca.map(li)];
     return (l.length ? `<ul>${l.join("")}</ul>` : "") + (lejos.length ? `<details class="voc-mas"${l.length ? "" : " open"}><summary>En otras ciudades (${lejos.length})</summary><ul>${lejos.map(li).join("")}</ul></details>` : "");
   }
   /** Las respuestas del estudiante que más empujaron esta carrera y las que menos encajan. */
