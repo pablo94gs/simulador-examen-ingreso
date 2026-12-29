@@ -14,6 +14,11 @@
   // Cursos de la Universidad de Guayaquil con la misma estructura (ug_cursos.js, generado por cifrar.py): lección de 30 minutos.
   for (const [m, c] of Object.entries(window.UG_CURSOS || {}))
     CURSOS["ug_" + m] = { tit: c.tit, indice: "ugc_" + m, txt: `ugc_${m}_c`, min: 30, pool: 15, ug: m, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `ugc_${m}_${x}_v1`) };
+  // Preparación ESPE (29-dic-2026): cursos armados con capítulos de otros cursos, recortados al temario (espe_cursos.js).
+  for (const [k, c] of Object.entries(window.ESPE_CURSOS || {}))
+    CURSOS["espe_" + k] = { tit: c.tit, espe: k, min: 50, pool: 30, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `espe_${k}_${x}_v1`) };
+  for (const [g, G] of Object.entries(window.ESPE_GRUPOS || {}))       // simulacro por grupo: todos los capítulos de sus materias
+    CURSOS["espe_g" + g] = { tit: `Simulacro ESPE · Grupo ${g}`, espeGrupo: g, min: 90, pool: 30, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `espe_g${g}_${x}_v1`) };
   const LIBROS = {};
   let CUR = "mat", HECHOS, HISTL, CLEC, CTAR;
   let llave = null, LIBRO = null, lec = null, tic = null, vigia = null;
@@ -78,8 +83,8 @@
   function textos(n) {
     const c = cap(n);
     if (!c || !c.txt) return Promise.resolve();
-    const clave = CUR + n;
-    if (!pedidos.has(clave)) pedidos.set(clave, descifrar(CURSOS[CUR].txt + n, llave)
+    const clave = c.src || CURSOS[CUR].txt + n;          // capítulo prestado de otro curso (ESPE): su archivo de origen
+    if (!pedidos.has(clave)) pedidos.set(clave, descifrar(clave, llave)
       .then(b => { for (const o of JSON.parse(new TextDecoder().decode(b))) TXT.set(o.id, o); })
       .catch(() => pedidos.delete(clave)));
     return pedidos.get(clave);
@@ -160,7 +165,7 @@
   // Los más importantes: todos los temas quedan cubiertos (cupo repartido según su tamaño, al menos uno por tema), primero los
   // ejemplos del libro y luego los ejercicios resueltos, tomados a lo largo del tema para ir de lo básico a lo más difícil.
   const MAX_VID = 50, MAX_ESC = 25;
-  const limitado = n => CUR === "fis" || CUR.startsWith("ug_") || (CUR === "mat" && n >= 4);
+  const limitado = n => CUR === "fis" || CUR.startsWith("ug_") || CUR.startsWith("espe_") || (CUR === "mat" && n >= 4);
   function elegir(temas, cumple, cupo) {
     const grupos = temas.map(t => t.pasos.filter(cumple)), total = grupos.reduce((a, g) => a + g.length, 0);
     if (total <= cupo) return grupos.flat().map(x => x.id);
@@ -753,7 +758,16 @@
     if (!out.length) return;
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     const n = Math.max(1, Math.min(out.length, parseInt($("lec-n").value, 10) || 10)), min = Math.max(1, Math.min(300, parseInt($("lec-min").value, 10) || 30));
-    lec = { ps: out.slice(0, n), resp: {}, inicio: Date.now(), dur: min * 60, fin: null, temas: temas.size };
+    let ps = out.slice(0, n);
+    if (CURSOS[CUR].espeGrupo) {                   // simulacro ESPE: mitad y mitad entre las materias del grupo
+      const materia = p => cap(p.cap).titulo.split(" · ")[0], por = new Map();
+      for (const p of out) { const m = materia(p); if (!por.has(m)) por.set(m, []); por.get(m).push(p); }
+      const cuota = Math.ceil(n / por.size), ya = new Set();
+      ps = [...por.values()].flatMap(l => l.slice(0, cuota)).slice(0, n); ps.forEach(p => ya.add(p.id));
+      ps = ps.concat(out.filter(p => !ya.has(p.id)).slice(0, n - ps.length));
+      ps.sort((x, y) => x.cap - y.cap);
+    }
+    lec = { ps, resp: {}, inicio: Date.now(), dur: min * 60, fin: null, temas: temas.size };
     hoja(); reloj(); clearInterval(tic); tic = setInterval(reloj, 500);
   }
 
@@ -963,6 +977,36 @@
     LIBROS[k] ??= ordenar(JSON.parse(new TextDecoder().decode(await descifrar(CURSOS[k].indice, llave))));
     usar(k); portada();
   }
+  // ---------- ESPE: cursos compuestos ----------
+  async function fuente(f) {
+    if (!LIBROS[f]) { if (!CURSOS[f]?.indice) return null; LIBROS[f] = ordenar(JSON.parse(new TextDecoder().decode(await descifrar(CURSOS[f].indice, llave)))); }
+    return LIBROS[f];
+  }
+  async function armarEspe(k, desde = 0) {         // desde: capítulos que ya van antes (simulacro que junta dos materias)
+    const caps = [], c0 = window.ESPE_CURSOS[k];
+    for (const e of c0.caps) {
+      const L = await fuente(e.f).catch(() => null), o = L && L.find(c => c.cap === e.cap); if (!o) continue;
+      const n = desde + caps.length + 1, secs = o.secciones.filter(([x]) => !e.s || e.s.includes(x));
+      const nuevo = new Map(secs.map(([x], i) => [x, `${n}.${i + 1}`]));             // secciones renumeradas dentro del capítulo nuevo
+      const copia = l => l.filter(x => nuevo.has(x.s)).map(x => ({ ...x, s: nuevo.get(x.s) }));
+      caps.push({ cap: n, titulo: e.t || o.titulo, secciones: secs.map(([x, t]) => [nuevo.get(x), t]), ejemplos: copia(o.ejemplos), propuestos: copia(o.propuestos),
+        txt: o.txt, src: CURSOS[e.f].txt + e.cap });
+    }
+    return caps;
+  }
+  async function irEspe(dest) {
+    if (dest.grupo) {                               // simulacro del grupo: lección libre con todos los capítulos de sus materias, 40 preguntas en 90 min
+      const g = window.ESPE_GRUPOS[dest.grupo], k = "espe_g" + dest.grupo, todos = [];
+      for (const m of g.cursos) for (const c of await armarEspe(m, todos.length)) todos.push({ ...c, titulo: `${window.ESPE_CURSOS[m].tit} · ${c.titulo}` });
+      LIBROS[k] = todos; usar(k); configurar();
+      cuerpo.querySelectorAll("[data-tema]:not(:disabled)").forEach(i => i.checked = true);
+      $("lec-n").value = 40; $("lec-min").value = 90; disponibles();
+      return;
+    }
+    const k = "espe_" + dest.espe;
+    LIBROS[k] ??= await armarEspe(dest.espe);
+    usar(k); portada();
+  }
   function irUG(dest) { ugSeguro(dest.materia && CURSOS["ug_" + dest.materia] ? ugCapitulos(dest.materia) : dest.materia ? ugCurso(dest.ug, dest.materia) : ugSimConfig(dest.ug)); }
 
   // ---------- eventos ----------
@@ -1069,6 +1113,7 @@
       if (!(await this.reanudar())) return null;
       const out = {}, antes = CUR;
       for (const k of Object.keys(CURSOS)) {
+        if (!CURSOS[k].indice) continue;             // los de la ESPE son prestados: ya salen en su curso de origen
         LIBROS[k] ??= ordenar(JSON.parse(new TextDecoder().decode(await descifrar(CURSOS[k].indice, llave))));
         usar(k); out[k] = {};
         for (const c of LIBRO) { delete c._plan; const p = plan(c.cap), l = p.temas.flatMap(t => t.pasos); delete c._plan;
@@ -1081,7 +1126,7 @@
     async entrar(dest) {
       if (!(await this.reanudar())) { window.SIM.inicio(); return; }
       DEMO = false; usar(dest?.libro || "mat"); window.SIM.ver("aula");
-      dest && dest.ug ? irUG(dest) : portada();
+      dest && (dest.espe || dest.grupo) ? ugSeguro(irEspe(dest)) : dest && dest.ug ? irUG(dest) : portada();
     },
     /** true si se puede salir (no hay lección en curso o el usuario confirma). */
     salir() {

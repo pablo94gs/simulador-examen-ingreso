@@ -13,8 +13,13 @@
   ];
   for (const [m, c] of Object.entries(window.UG_CURSOS || {}))
     MATERIAS.push({ k: "ug_" + m, ug: m, n: `${c.tit} · ${m.startsWith("epn") ? "EPN" : "Universidad de Guayaquil"}`, curso: c.tit, lec: `ugc_${m}_curso_lecciones_v1`, tar: `ugc_${m}_curso_tarea_v1_15`, caps: c.caps });
+  // Preparación ESPE: cursos compuestos (espe_cursos.js); sus complementos (ug_espe*) no salen sueltos.
+  for (const [k, c] of Object.entries(window.ESPE_CURSOS || {}))
+    MATERIAS.push({ k: "espe_" + k, espe: k, n: `${c.tit} · ESPE`, curso: c.tit, lec: `espe_${k}_curso_lecciones_v1`, tar: `espe_${k}_curso_tarea_v1_15`, caps: c.caps.map(x => x.t) });
   // Las materias de la UG salen si el estudiante ya entró al curso o si son del examen de alguna carrera que eligió.
-  const visible = m => { if (!m.ug) return true; if (leer("curso_avance_v1", {})[m.k]) return true;
+  const visible = m => { if (m.espe) { const e = leer("aula_eleccion_v2", {});
+      return (e.u || []).includes("espe") && (window.CARRERAS || []).some(c => (e.c || []).includes(c.id) && (window.ESPE_GRUPOS?.[c.grupo?.espe]?.cursos || []).includes(m.espe)); }
+    if (!m.ug) return true; if (m.ug.startsWith("espe")) return false; if (leer("curso_avance_v1", {})[m.k]) return true;
     const e = leer("aula_eleccion_v2", {}); if (m.ug.startsWith("epn")) return (e.u || []).includes("epn"); return (e.u || []).includes("ug") && (window.CARRERAS || []).some(c => (e.c || []).includes(c.id) && window.UG_BLOQUES[c.b]?.materias.includes(m.ug)); };
   const media = l => { l = l.filter(x => x !== null && x !== undefined); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
   const num = x => x === null ? "—" : String(Math.round(x * 10) / 10).replace(".", ",");
