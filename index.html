@@ -436,6 +436,7 @@
   .cg-ops.fig { grid-template-columns: repeat(5, 1fr); }
   .cg-ops.fig .cg-op { grid-template-columns: 1fr; justify-items: center; padding: 8px; }
   .cg-ops.fig .cg-op svg { width: 100%; max-width: 90px; height: auto; }
+  .cg-ops.fig.cuatro { grid-template-columns: repeat(4, 1fr); } .cg-enun .fig svg { max-height: 420px; }
   .cg-op.correcta { background: var(--verde-f); border-color: var(--verde); } .cg-op.tuya-mal { background: var(--rojo-f); border-color: var(--rojo); }
   .cg-sec { font-size: .8rem; font-weight: 700; color: var(--suave); margin: 10px 0 6px; } .cg-sec:first-child { margin-top: 0; }
   .cg-temas { margin: 0 0 6px 16px; font-size: .9rem; }
@@ -582,6 +583,13 @@
     <div class="progreso"><i id="cg-progreso"></i></div></div>
   <div class="ancho pagina" id="cg-cuerpo"></div>
 </div>
+<div id="vista-epn" hidden>
+  <div class="barra"><div class="ancho"><button class="btn salir" id="epn-salir">← <span class="largo">Página principal</span><span class="corto">Inicio</span></button><div class="tit" id="epn-tit">Prueba de admisión EPN</div>
+    <div class="reloj" id="epn-reloj" role="timer" aria-label="Tiempo restante" hidden></div><button class="btn ambar" id="epn-entregar" hidden>Entregar</button></div>
+    <div class="progreso"><i id="epn-progreso"></i></div></div>
+  <div class="ancho pagina" id="epn-cuerpo"></div>
+</div>
+
 
 <!-- ============ EXAMEN ============ -->
 <div id="vista-examen" hidden>
@@ -652,8 +660,8 @@
 <script src="banco.js?v=20261243"></script>
 <script src="videos.js?v=20261247"></script>
 <script src="universidades.js?v=20261290"></script>
-<script src="ug_cursos.js?v=20261238"></script>
-<script src="aula_videos.js?v=20261268"></script>
+<script src="ug_cursos.js?v=20261292"></script>
+<script src="aula_videos.js?v=20261292"></script>
 <script src="oferta.js?v=20261224"></script>
 <script>
 (() => {
@@ -697,7 +705,7 @@
 
   // ---------- vistas ----------
   function ver(v) {
-    for (const n of ["inicio", "carrera", "test", "instr", "examen", "resultado", "pasados", "aula", "cg", "notas"]) $("vista-" + n).hidden = n !== v;
+    for (const n of ["inicio", "carrera", "test", "instr", "examen", "resultado", "pasados", "aula", "cg", "epn", "notas"]) $("vista-" + n).hidden = n !== v;
     window.scrollTo(0, 0);
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -777,6 +785,7 @@
     const me = new Set(elegidas().filter(c => c.u.includes("espol")).flatMap(c => c.me || []));
     const conMat = conE && (me.has("mat") || me.has("matb")), conFis = conE && me.has("fis");
     const de = u => dos ? ` · ${u}` : "";
+    const conN = elec.u.includes("epn"), deN = elec.u.length > 1 ? " · EPN" : "";   // EPN: prueba de aptitud igual para todas las carreras
     const bloques = conU ? [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort() : [];
     const ORDEN_M = ["mat", "mat4", "fis", "qui", "bio"], rango = m => { const i = ORDEN_M.indexOf(m); return i < 0 ? 9 : i; };
     const ugMats = [...new Map(bloques.flatMap(b => UGB[b].materias.map(m => [m, b]))).entries()].sort((x, y) => rango(x[0]) - rango(y[0]));
@@ -789,16 +798,23 @@
       conE && me.has("qui") && tarjeta(null, `Curso de Química${de("ESPOL")}`, "El temario oficial de Química de ESPOL, con ejercicios resueltos."),
       ...ugMats.filter(([m]) => rango(m) >= 3).map(cursoUG),
       conE && me.has("arte") && tarjeta(null, `Curso de Ciencia para arte${de("ESPOL")}`, "El temario oficial de Ciencia para arte de ESPOL, con ejercicios resueltos."),
+      ...(conN ? [["num", "Razonamiento numérico", "Aptitud matemática: tablas y patrones de números, porcentajes y fracciones, operaciones aritméticas y algebraicas, geometría plana básica."],
+        ["esp", "Razonamiento espacial", "Aptitud espacial: analogías, desarrollo y rotación de figuras, casillas en secuencias, dominós, término excluido y vistas."],
+        ["ver", "Razonamiento verbal", "Aptitud verbal: sinónimos y antónimos en contexto, analogías, lectura comprensiva y completamiento de oraciones."]]
+        .filter(([m]) => window.UG_CURSOS?.["epn" + m]).map(([m, t, x]) => tarjeta(`epn:${m}`, `Curso de ${t}${deN}`, x + " Videos, ejercicios resueltos, tarea y lección.", "Entrar al curso →")) : []),
     ].filter(Boolean);
     const sims = [
       conMat && tarjeta("sim:matematicas", `Simulador de Matemáticas${de("ESPOL")}`, "20 preguntas en 1 hora 30 minutos: lógica y conjuntos, números reales, funciones, trigonometría, geometría, matrices, vectores…" + (me.has("matb") && !me.has("mat") ? " (Matemática básica es una parte de este temario.)" : ""), "Ver las instrucciones →"),
       conFis && tarjeta("sim:fisica", `Simulador de Física${de("ESPOL")}`, "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →"),
       conE && me.has("qui") && tarjeta(null, `Simulador de Química${de("ESPOL")}`, "Preguntas del temario oficial de Química de ESPOL."),
       ...bloques.map(b => tarjeta(`ugsim:${b}`, `Simulacro del bloque ${b}${de("UG")}`, `${esc(UGB[b].nombre)}: preguntas al azar de ${UGB[b].materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →")),
+      conN && tarjeta("epnsim", `Simulador de la prueba de admisión${deN}`, "50 preguntas en 60 minutos, como la prueba real: 20 de aptitud matemática, 15 de aptitud espacial y 15 de aptitud verbal. Puntaje sobre 1000; las incorrectas no restan.", "Ver las instrucciones →"),
       tarjeta("cg", "Simulador de Conocimientos generales", "100 preguntas en 1 hora: razonamiento abstracto, lenguaje y razonamiento lógico, con la solución de cada pregunta al entregar.", "Ver las instrucciones →"),
     ].filter(Boolean);
     const sec = (n, t, html, nota = "") => `<div class="prep-sec"><h4><span>${n}</span>${t}</h4>${nota}<div class="materias cuatro">${html}</div></div>`;
     const notaE = conE && me.size ? `<p class="origen" style="margin:0 0 12px">Materias del examen de ESPOL: ${[...me].map(m => `<a href="${EM[m].pdf}" target="_blank" rel="noopener">${esc(EM[m].n)} (temario oficial)</a>`).join(" · ")}</p>` : "";
+    const EN = (window.EXAMEN_NUEVO || {}).epn;
+    const notaN = conN && EN ? `<p class="origen" style="margin:0 0 12px">EPN · ${esc(EN.n)}: ${esc(EN.d)} <a href="${EN.web}" target="_blank" rel="noopener">Guía de estudio oficial</a></p>` : "";
     const notaU = bloques.length ? `<p class="origen" style="margin:0 0 12px">${bloques.map(b => `UG, bloque ${b} (${esc(UGB[b].nombre)}): ${UGB[b].materias.map(m => UGM[m]).join(", ")}`).join(" · ")}</p>` : "";
     // Universidades nuevas (EPN, ESPOCH, ESPE, UCE): por ahora solo su examen de admisión y lo que pide; la preparación viene después.
     const EX = window.EXAMEN_NUEVO || {};
@@ -810,7 +826,7 @@
         <p class="origen" style="margin:0">Estamos armando los cursos y simuladores para esta universidad. <a href="${E.web}" target="_blank" rel="noopener">Información oficial del examen</a>.${E.temas && /aptitud/i.test(E.d) ? " Mientras tanto, el simulador de Conocimientos generales te sirve para practicar razonamiento." : ""}</p></div>`; }).join("");
     let k = 0;
     return (prox ? `<div class="prep-sec"><h4><span>★</span>Tu universidad: lo que viene</h4>${prox}</div>` : "")
-      + (cursos.length ? sec(++k, "Cursos", cursos.join(""), notaE + notaU) : "")
+      + (cursos.length ? sec(++k, "Cursos", cursos.join(""), notaE + notaU + notaN) : "")
       + sec(++k, "Simuladores", sims.join(""))
       + (conMat || conFis ? sec(++k, "Exámenes anteriores", tarjeta("pasados", "Exámenes anteriores", "Exámenes de admisión de ESPOL de años anteriores de Matemáticas y Física, resueltos en video ejercicio por ejercicio.", "Ver los exámenes →")) : "")
       + sec(++k, "Mis calificaciones", tarjeta("notas", "Mis calificaciones", "Tus notas de cada tarea y lección por capítulo, las de los simuladores y tu promedio por materia.", "Ver mis calificaciones →"));
@@ -1009,7 +1025,8 @@
     const [d, m] = b.dataset.ir.split(":");
     if (b.closest(".cerrada")) return;
     if (d === "ugdemo") { window.AULA.demo(); return; }
-    if (d === "sim") instrucciones(m); else if (d === "cg") window.CGSIM.abrir(); else if (d === "notas") window.NOTAS.abrir(); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar({ libro: m || "mat" });
+    if (d === "sim") instrucciones(m); else if (d === "cg") window.CGSIM.abrir(); else if (d === "epnsim") window.EPNSIM.abrir();
+    else if (d === "epn") window.AULA.entrar({ ug: "epn", materia: "epn" + m }); else if (d === "notas") window.NOTAS.abrir(); else if (d === "pasados") pasados(); else if (d === "aula") window.AULA.entrar({ libro: m || "mat" });
     else if (d === "ug" || d === "ugsim") window.AULA.entrar({ ug: +m, materia: d === "ug" ? b.dataset.ir.split(":")[2] : null });
     else inicio();
   });
@@ -1055,11 +1072,12 @@
 </script>
 <script src="katex/katex.min.js"></script>
 <script src="katex/auto-render.min.js"></script>
-<script>window.AULA_V = "20261281";</script>
+<script>window.AULA_V = "20261292";</script>
 <script src="aula.js?v=20261281"></script>
-<script src="notas.js?v=20261224"></script>
+<script src="notas.js?v=20261291"></script>
 <script src="test.js?v=20261290"></script>
 <script src="generales.js?v=20261209"></script>
-<script src="cg.js?v=20261211"></script>
+<script src="epn_banco.js?v=20261293"></script>
+<script src="cg.js?v=20261291"></script>
 </body>
 </html>

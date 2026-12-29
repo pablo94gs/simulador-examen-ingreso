@@ -10,7 +10,7 @@ window.UNIVERSIDADES = {
   espol: { corto: "ESPOL", nombre: "Escuela Superior Politécnica del Litoral", logo: "img/logos/espol.png", color: "#002F6C" },
   ug: { corto: "UG", nombre: "Universidad de Guayaquil (Estatal)", logo: "img/logos/ug.png", color: "#1C4F9C" },
   // Pedido de Pablo (29-dic-2026): cuatro universidades más, por ahora solo con su oferta y su examen («prox»: la preparación aún no está).
-  epn: { corto: "EPN", nombre: "Escuela Politécnica Nacional (Quito)", logo: "img/logos/epn.png", color: "#021E40", prox: true, ciudad: "Quito" },
+  epn: { corto: "EPN", nombre: "Escuela Politécnica Nacional (Quito)", logo: "img/logos/epn.png", color: "#021E40", ciudad: "Quito" }, // preparación lista desde el 29-dic-2026 (cursos de razonamiento y simulador),
   espoch: { corto: "ESPOCH", nombre: "Escuela Superior Politécnica de Chimborazo (Riobamba)", logo: "img/logos/espoch.png", color: "#BC0613", prox: true, ciudad: "Riobamba" },
   espe: { corto: "ESPE", nombre: "Universidad de las Fuerzas Armadas ESPE (Sangolquí)", logo: "img/logos/espe.png", color: "#00723D", prox: true, ciudad: "Sangolquí" },
   uce: { corto: "UCE", nombre: "Universidad Central del Ecuador (Quito)", logo: "img/logos/uce.png", color: "#0076BD", prox: true, ciudad: "Quito" },

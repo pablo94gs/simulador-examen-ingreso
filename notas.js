@@ -12,10 +12,10 @@
       caps: ["Sistema de Unidades", "Vectores", "Cinemática en una Dimensión", "Cinemática en dos dimensiones", "Dinámica de la Partícula", "Trabajo y Energía", "Temperatura y Calor"] },
   ];
   for (const [m, c] of Object.entries(window.UG_CURSOS || {}))
-    MATERIAS.push({ k: "ug_" + m, ug: m, n: `${c.tit} · Universidad de Guayaquil`, curso: c.tit, lec: `ugc_${m}_curso_lecciones_v1`, tar: `ugc_${m}_curso_tarea_v1_15`, caps: c.caps });
+    MATERIAS.push({ k: "ug_" + m, ug: m, n: `${c.tit} · ${m.startsWith("epn") ? "EPN" : "Universidad de Guayaquil"}`, curso: c.tit, lec: `ugc_${m}_curso_lecciones_v1`, tar: `ugc_${m}_curso_tarea_v1_15`, caps: c.caps });
   // Las materias de la UG salen si el estudiante ya entró al curso o si son del examen de alguna carrera que eligió.
   const visible = m => { if (!m.ug) return true; if (leer("curso_avance_v1", {})[m.k]) return true;
-    const e = leer("aula_eleccion_v2", {}); return (e.u || []).includes("ug") && (window.CARRERAS || []).some(c => (e.c || []).includes(c.id) && window.UG_BLOQUES[c.b]?.materias.includes(m.ug)); };
+    const e = leer("aula_eleccion_v2", {}); if (m.ug.startsWith("epn")) return (e.u || []).includes("epn"); return (e.u || []).includes("ug") && (window.CARRERAS || []).some(c => (e.c || []).includes(c.id) && window.UG_BLOQUES[c.b]?.materias.includes(m.ug)); };
   const media = l => { l = l.filter(x => x !== null && x !== undefined); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
   const num = x => x === null ? "—" : String(Math.round(x * 10) / 10).replace(".", ",");
   const color = x => x === null ? "" : x >= 70 ? "n-bien" : x >= 50 ? "n-medio" : "n-mal";
@@ -52,12 +52,14 @@
   }
   function pintar() {
     const ds = MATERIAS.filter(visible).map(datos), cg = leer("cg_historial_v1", []).map(x => ({ f: x.f, nota: x.a, det: `${x.a} de 100`, t: x.t })), pcg = media(cg.map(x => x.nota));
+    const epn = leer("epn_historial_v1", []).map(x => ({ f: x.f, nota: x.a, det: `${Math.round(x.a * 10)} de 1000`, t: x.t })), pepn = media(epn.map(x => x.nota));
     $("notas-cuerpo").innerHTML = `<div class="notas-cab"><div><h2 class="titulo" style="margin-bottom:6px">Calificaciones</h2>
         <p class="origen" style="margin:0">Todas las notas son sobre 100. Al ${fecha(Date.now())}.</p></div>
         <div class="acciones" style="margin:0"><button class="btn fuerte" id="notas-imprimir">Imprimir o guardar en PDF</button></div></div>
       <label class="campo notas-nombre">Nombre del estudiante<input type="text" id="notas-nombre" maxlength="80" placeholder="Escribe tu nombre y apellido" value="${esc(leer("estudiante_v1", ""))}"></label>
       ${ds.map(materia).join("")}
       <section class="seccion notas-m"><h3>Conocimientos generales</h3><div class="fichas notas-f"><div class="ficha"><b class="${color(pcg)}">${num(pcg)}</b><span>promedio de simuladores (${cg.length})</span></div></div>${tablaSim(cg)}</section>
+      ${epn.length ? `<section class="seccion notas-m"><h3>Prueba de admisión EPN</h3><div class="fichas notas-f"><div class="ficha"><b class="${color(pepn)}">${num(pepn)}</b><span>promedio de simuladores sobre 100 (${epn.length})</span></div></div>${tablaSim(epn)}</section>` : ""}
       <section class="notas-ley"><b>Cómo se calcula.</b> El promedio de cada capítulo sale de la tarea y la lección que ya entregaste. El promedio del curso es el de los capítulos que tienen nota.
         El promedio general de la materia une a partes iguales el del curso y el de los simuladores. Lo que aún no has rendido no baja tu promedio. Si repites una tarea o lección, cuenta la última nota.
         Las calificaciones se guardan solo en este dispositivo y navegador: para entregarlas a tu profesor, usa «Imprimir o guardar en PDF».</section>`;

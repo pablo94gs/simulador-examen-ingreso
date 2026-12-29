@@ -156,5 +156,23 @@ window.UG_CURSOS = {
    "Arte, matemáticas y geometría",
    "Artes gráficas y grabado"
   ]
+ },
+ "epnnum": {
+  "tit": "Razonamiento numérico",
+  "caps": [
+   "Razonamiento numérico"
+  ]
+ },
+ "epnver": {
+  "tit": "Razonamiento verbal",
+  "caps": [
+   "Razonamiento verbal"
+  ]
+ },
+ "epnesp": {
+  "tit": "Razonamiento espacial",
+  "caps": [
+   "Razonamiento espacial"
+  ]
  }
 };
