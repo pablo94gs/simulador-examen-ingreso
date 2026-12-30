@@ -18,7 +18,7 @@
   for (const [k, c] of Object.entries(window.ESPE_CURSOS || {}))
     CURSOS["espe_" + k] = { tit: c.tit, espe: k, min: 50, pool: 30, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `espe_${k}_${x}_v1`) };
   for (const [g, G] of Object.entries(window.ESPE_GRUPOS || {}))       // simulacro por grupo: todos los capítulos de sus materias
-    CURSOS["espe_g" + g] = { tit: `Simulacro ESPE · Grupo ${g}`, espeGrupo: g, min: 90, pool: 30, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `espe_g${g}_${x}_v1`) };
+    CURSOS["espe_g" + g] = { tit: G.tit || `Simulacro ESPE · Grupo ${g}`, espeGrupo: g, min: G.min || 90, pool: 30, k: ["hechos", "lecciones", "curso_lecciones", "curso_tarea"].map(x => `espe_g${g}_${x}_v1`) };
   const LIBROS = {};
   let CUR = "mat", HECHOS, HISTL, CLEC, CTAR;
   let llave = null, LIBRO = null, lec = null, tic = null, vigia = null;
@@ -988,19 +988,20 @@
       const L = await fuente(e.f).catch(() => null), o = L && L.find(c => c.cap === e.cap); if (!o) continue;
       const n = desde + caps.length + 1, secs = o.secciones.filter(([x]) => !e.s || e.s.includes(x));
       const nuevo = new Map(secs.map(([x], i) => [x, `${n}.${i + 1}`]));             // secciones renumeradas dentro del capítulo nuevo
-      const copia = l => l.filter(x => nuevo.has(x.s)).map(x => ({ ...x, s: nuevo.get(x.s) }));
+      const num = v => typeof v === "string" && v.includes(".") ? v.replace(/^[^.]*\./, n + ".") : v;    // «Ejemplo 5.1» → «Ejemplo 1.1»
+      const copia = l => l.filter(x => nuevo.has(x.s)).map(x => ({ ...x, s: nuevo.get(x.s), n: num(x.n) }));
       caps.push({ cap: n, titulo: e.t || o.titulo, secciones: secs.map(([x, t]) => [nuevo.get(x), t]), ejemplos: copia(o.ejemplos), propuestos: copia(o.propuestos),
         txt: o.txt, src: CURSOS[e.f].txt + e.cap });
     }
     return caps;
   }
   async function irEspe(dest) {
-    if (dest.grupo) {                               // simulacro del grupo: lección libre con todos los capítulos de sus materias, 40 preguntas en 90 min
+    if (dest.grupo) {                               // simulacro del grupo: lección libre con todos los capítulos de sus materias (ESPE: 40 preguntas en 90 min; ESPOCH: 80 en 120)
       const g = window.ESPE_GRUPOS[dest.grupo], k = "espe_g" + dest.grupo, todos = [];
       for (const m of g.cursos) for (const c of await armarEspe(m, todos.length)) todos.push({ ...c, titulo: `${window.ESPE_CURSOS[m].tit} · ${c.titulo}` });
       LIBROS[k] = todos; usar(k); configurar();
       cuerpo.querySelectorAll("[data-tema]:not(:disabled)").forEach(i => i.checked = true);
-      $("lec-n").value = 40; $("lec-min").value = 90; disponibles();
+      $("lec-n").value = g.preg || 40; $("lec-min").value = g.min || 90; disponibles();
       return;
     }
     const k = "espe_" + dest.espe;
