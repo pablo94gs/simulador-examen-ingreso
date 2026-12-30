@@ -174,5 +174,29 @@ window.UG_CURSOS = {
   "caps": [
    "Razonamiento espacial"
   ]
+ },
+ "espemb": {
+  "tit": "Aritmética, razones y proporciones",
+  "caps": [
+   "Aritmética, razones y proporciones"
+  ]
+ },
+ "especoord": {
+  "tit": "Sistemas de coordenadas",
+  "caps": [
+   "Sistemas de coordenadas"
+  ]
+ },
+ "espepond": {
+  "tit": "Leyes ponderales",
+  "caps": [
+   "Leyes ponderales"
+  ]
+ },
+ "espegalg": {
+  "tit": "Ejercicios tipo examen de Álgebra",
+  "caps": [
+   "Ejercicios tipo examen de Álgebra"
+  ]
  }
 };
