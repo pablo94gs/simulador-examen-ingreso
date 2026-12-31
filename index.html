@@ -659,9 +659,9 @@
 
 <script src="banco.js?v=20261243"></script>
 <script src="videos.js?v=20261247"></script>
-<script src="universidades.js?v=20261295"></script>
+<script src="universidades.js?v=20261302"></script>
 <script src="ug_cursos.js?v=20261294"></script>
-<script src="espe_cursos.js?v=20261297"></script>
+<script src="espe_cursos.js?v=20261302"></script>
 <script src="aula_videos.js?v=20261301"></script>
 <script src="oferta.js?v=20261224"></script>
 <script>
@@ -797,7 +797,10 @@
     const bloques = conU ? [...new Set(elegidas().map(c => c.b).filter(Boolean))].sort() : [];
     const ORDEN_M = ["mat", "mat4", "fis", "qui", "bio"], rango = m => { const i = ORDEN_M.indexOf(m); return i < 0 ? 9 : i; };
     const ugMats = [...new Map(bloques.flatMap(b => UGB[b].materias.map(m => [m, b]))).entries()].sort((x, y) => rango(x[0]) - rango(y[0]));
-    const cursoUG = ([m, b]) => tarjeta(`ug:${b}:${m}`, `Curso de ${UGM[m]}${de("UG")}`, "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos.", "Entrar al curso →");
+    // UCE: prueba de aptitud igual para todas las carreras (verbal, numérico, lógico-abstracto).
+    const conC = elec.u.includes("uce") && EG.uce, deC = elec.u.length > 1 ? " · UCE" : "";
+    const cursosC = conC ? EG.uce.cursos.filter(m => EC[m]) : [];
+    const cursoUG = ([m, b]) => EC["u" + m]?.u === "ug" ? tarjeta(`espe:u${m}`, `Curso de ${UGM[m]}${de("UG")}`, "Unidad por unidad, en el orden del temario, con videos de los ejercicios resueltos: tarea de 15 ejercicios y lección por capítulo.", "Entrar al curso →") : tarjeta(`ug:${b}:${m}`, `Curso de ${UGM[m]}${de("UG")}`, "Unidad por unidad, en el orden del temario: ejemplos resueltos, tarea de 15 ejercicios y lección de 10 preguntas en 30 minutos.", "Entrar al curso →");
     const cursos = [
       conMat && tarjeta("aula", `Curso de Matemáticas${de("ESPOL")}`, "Capítulo por capítulo: avanza video por video y ejercicio por ejercicio, entrega la tarea de 15 ejercicios y rinde una lección de 10 preguntas en 50 minutos.", "Entrar al curso →"),
       ...ugMats.filter(([m]) => rango(m) < 2).map(cursoUG),
@@ -810,6 +813,7 @@
         ["esp", "Razonamiento espacial", "Aptitud espacial: analogías, desarrollo y rotación de figuras, casillas en secuencias, dominós, término excluido y vistas."],
         ["ver", "Razonamiento verbal", "Aptitud verbal: sinónimos y antónimos en contexto, analogías, lectura comprensiva y completamiento de oraciones."]]
         .filter(([m]) => window.UG_CURSOS?.["epn" + m]).map(([m, t, x]) => tarjeta(`epn:${m}`, `Curso de ${t}${deN}`, x + " Videos, ejercicios resueltos, tarea y lección.", "Entrar al curso →")) : []),
+      ...cursosC.map(m => tarjeta(`espe:${m}`, `Curso de ${EC[m].tit}${deC}`, `Aptitud para la prueba de admisión: ${EC[m].caps.map(c => c.t).join(", ")}. Videos, ejercicios resueltos, tarea y lección.`, "Entrar al curso →")),
       ...cursosP.map(m => tarjeta(`espe:${m}`, `Curso de ${EC[m].tit}${deP}`, `Los contenidos priorizados del bachillerato: ${EC[m].caps.map(c => c.t).join(", ")}. Videos, ejercicios resueltos, tarea y lección por capítulo.`, "Entrar al curso →")),
       ...cursosS.map(m => tarjeta(`espe:${m}`, `Curso de ${EC[m].tit}${deS}`, `Solo lo que pide el temario de la ESPE: ${EC[m].caps.map(c => c.t).join(", ")}. Videos, ejercicios resueltos, tarea y lección por capítulo.`, "Entrar al curso →")),
     ].filter(Boolean);
@@ -818,6 +822,7 @@
       conFis && tarjeta("sim:fisica", `Simulador de Física${de("ESPOL")}`, "20 preguntas en 1 hora 30 minutos: mediciones y unidades, vectores, cinemática, movimiento en el plano y dinámica.", "Ver las instrucciones →"),
       conE && me.has("qui") && tarjeta(null, `Simulador de Química${de("ESPOL")}`, "Preguntas del temario oficial de Química de ESPOL."),
       ...bloques.map(b => tarjeta(`ugsim:${b}`, `Simulacro del bloque ${b}${de("UG")}`, `${esc(UGB[b].nombre)}: preguntas al azar de ${UGB[b].materias.map(m => UGM[m]).join(", ")} en una sola hoja, con tiempo y el solucionario al entregar.`, "Armar el simulacro →")),
+      conC && tarjeta("espesim:uce", "Simulacro UCE", `${EG.uce.preg} preguntas de aptitud (${EG.uce.cursos.map(m => EC[m]?.tit).filter(Boolean).join(", ")}) en ${EG.uce.min} minutos, como la prueba real, con el solucionario al entregar.`, "Armar el simulacro →"),
       conP && tarjeta("espesim:espoch", "Simulacro ESPOCH", `${EG.espoch.preg} preguntas de las 7 materias (${EG.espoch.cursos.map(m => EC[m]?.tit).filter(Boolean).join(", ")}) en ${EG.espoch.min} minutos, con el solucionario al entregar.`, "Armar el simulacro →"),
       ...gruposS.map(g => tarjeta(`espesim:${g}`, `Simulacro ESPE · Grupo ${g}`, `${esc(EG[g].n)}: 40 preguntas de ${EG[g].cursos.map(m => EC[m].tit).join(" y ")} en 90 minutos (${EG[g].calc}), con el solucionario al entregar.`, "Armar el simulacro →")),
       conN && tarjeta("epnsim", `Simulador de la prueba de admisión${deN}`, "50 preguntas en 60 minutos, como la prueba real: 20 de aptitud matemática, 15 de aptitud espacial y 15 de aptitud verbal. Puntaje sobre 1000; las incorrectas no restan.", "Ver las instrucciones →"),
@@ -829,6 +834,8 @@
     const notaN = conN && EN ? `<p class="origen" style="margin:0 0 12px">EPN · ${esc(EN.n)}: ${esc(EN.d)} <a href="${EN.web}" target="_blank" rel="noopener">Guía de estudio oficial</a></p>` : "";
     const ES = (window.EXAMEN_NUEVO || {}).espe;
     const notaS = conS && ES ? `<p class="origen" style="margin:0 0 12px">ESPE · ${esc(ES.n)}: ${esc(ES.d)} ${gruposS.length ? gruposS.map(g => `Grupo ${g} (${esc(EG[g].n)}): ${EG[g].cursos.map(m => EC[m].tit).join(" y ")}`).join(" · ") : "Elige tus carreras de la ESPE para ver tus materias."} <a href="${ES.web}" target="_blank" rel="noopener">Temario oficial</a></p>` : "";
+    const EU = (window.EXAMEN_NUEVO || {}).uce;
+    const notaC = conC && EU ? `<p class="origen" style="margin:0 0 12px">UCE · ${esc(EU.n)}: ${esc(EU.d)} <a href="${EU.web}" target="_blank" rel="noopener">Información oficial</a></p>` : "";
     const notaU = bloques.length ? `<p class="origen" style="margin:0 0 12px">${bloques.map(b => `UG, bloque ${b} (${esc(UGB[b].nombre)}): ${UGB[b].materias.map(m => UGM[m]).join(", ")}`).join(" · ")}</p>` : "";
     // Universidades nuevas (EPN, ESPOCH, ESPE, UCE): por ahora solo su examen de admisión y lo que pide; la preparación viene después.
     const EX = window.EXAMEN_NUEVO || {};
@@ -840,7 +847,7 @@
         <p class="origen" style="margin:0">Estamos armando los cursos y simuladores para esta universidad. <a href="${E.web}" target="_blank" rel="noopener">Información oficial del examen</a>.${E.temas && /aptitud/i.test(E.d) ? " Mientras tanto, el simulador de Conocimientos generales te sirve para practicar razonamiento." : ""}</p></div>`; }).join("");
     let k = 0;
     return (prox ? `<div class="prep-sec"><h4><span>★</span>Tu universidad: lo que viene</h4>${prox}</div>` : "")
-      + (cursos.length ? sec(++k, "Cursos", cursos.join(""), notaE + notaU + notaN + notaS) : "")
+      + (cursos.length ? sec(++k, "Cursos", cursos.join(""), notaE + notaU + notaN + notaS + notaC) : "")
       + sec(++k, "Simuladores", sims.join(""))
       + (conMat || conFis ? sec(++k, "Exámenes anteriores", tarjeta("pasados", "Exámenes anteriores", "Exámenes de admisión de ESPOL de años anteriores de Matemáticas y Física, resueltos en video ejercicio por ejercicio.", "Ver los exámenes →")) : "")
       + sec(++k, "Mis calificaciones", tarjeta("notas", "Mis calificaciones", "Tus notas de cada tarea y lección por capítulo, las de los simuladores y tu promedio por materia.", "Ver mis calificaciones →"));
@@ -1089,7 +1096,7 @@
 <script src="katex/auto-render.min.js"></script>
 <script>window.AULA_V = "20261301";</script>
 <script src="aula.js?v=20261296"></script>
-<script src="notas.js?v=20261295"></script>
+<script src="notas.js?v=20261302"></script>
 <script src="test.js?v=20261290"></script>
 <script src="generales.js?v=20261209"></script>
 <script src="epn_banco.js?v=20261293"></script>
